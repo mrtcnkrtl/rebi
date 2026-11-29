@@ -10,7 +10,7 @@ function looksTechnical(text) {
   const s = String(text || "").trim();
   if (!s) return true;
   if (TECHNICAL_LEAK.test(s)) return true;
-  if (s.length > 220 && /[{}\[\]|]/.test(s)) return true;
+  if (s.length > 220 && (s.includes("{") || s.includes("[") || s.includes("|"))) return true;
   return false;
 }
 
