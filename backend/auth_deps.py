@@ -133,7 +133,7 @@ def enforce_supabase_user(request: Request, user_id: str) -> None:
     if not auth.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
-            detail="Oturum gerekli: Authorization: Bearer <access_token>",
+            detail="Oturum gerekli. Lütfen tekrar giriş yap.",
         )
     token = auth[7:].strip()
     if not token:

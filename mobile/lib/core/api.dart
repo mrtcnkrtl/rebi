@@ -111,25 +111,50 @@ Future<ApiResponse> apiDelete(String path, {Map<String, String?>? query, Duratio
   return ApiResponse(res.statusCode, _decode(res));
 }
 
-/// FastAPI / Starlette hata gövdesi: { detail: string | { msg }[] | ... } (web: `lib/apiErrors.js`).
-String formatApiErrorDetail(Map<String, dynamic>? data) {
-  final i18n = I18n.instance;
-  if (data == null) return i18n.t('mobileCommon.errors.noResponse', const {}, 'Sunucudan anlamlı bir yanıt alınamadı.');
+final _technicalLeak = RegExp(
+  r'authorization\s*:\s*bearer|access_token|bearer\s+<|internal server error|traceback|stack trace|jwt|jwks',
+  caseSensitive: false,
+);
+
+bool _looksTechnical(String text) {
+  final s = text.trim();
+  if (s.isEmpty) return true;
+  if (_technicalLeak.hasMatch(s)) return true;
+  if (s.length > 220 && (s.contains('{') || s.contains('[') || s.contains('|'))) return true;
+  return false;
+}
+
+String _rawDetail(Map<String, dynamic>? data) {
+  if (data == null) return '';
   final d = data['detail'];
-  if (d is String) return d;
+  if (d is String) return d.trim();
   if (d is List) {
     return d
         .map((e) {
           if (e is String) return e;
-          if (e is Map) return (e['msg'] ?? e['message'] ?? jsonEncode(e)).toString();
-          return e.toString();
+          if (e is Map) return (e['msg'] ?? e['message'] ?? '').toString();
+          return '';
         })
         .where((s) => s.isNotEmpty)
-        .join(' ');
+        .join(' ')
+        .trim();
   }
-  if (d is Map && d['msg'] is String) return d['msg'] as String;
-  if (data['message'] is String) return data['message'] as String;
-  return i18n.t('mobileCommon.errors.incomplete', const {}, 'İşlem tamamlanamadı. Bir süre sonra tekrar dene.');
+  if (d is Map && d['msg'] is String) return (d['msg'] as String).trim();
+  if (data['message'] is String) return (data['message'] as String).trim();
+  return '';
+}
+
+/// FastAPI / Starlette hata gövdesi: { detail: string | { msg }[] | ... } (web: `lib/apiErrors.js`).
+/// Teknik sızıntı (Bearer, access_token vb.) kullanıcıya iletilmez.
+String formatApiErrorDetail(Map<String, dynamic>? data) {
+  final i18n = I18n.instance;
+  final fallback = i18n.t('mobileCommon.errors.incomplete', const {}, 'İşlem tamamlanamadı. Bir süre sonra tekrar dene.');
+  if (data == null) {
+    return i18n.t('mobileCommon.errors.noResponse', const {}, 'Sunucudan anlamlı bir yanıt alınamadı.');
+  }
+  final raw = _rawDetail(data);
+  if (raw.isEmpty || _looksTechnical(raw)) return fallback;
+  return raw;
 }
 
 /// Kullanıcıya gösterilecek hata cümlesi (durum koduna göre). Sunucu hatasında (5xx) ham ayrıntı ("Internal Server Error" gibi)

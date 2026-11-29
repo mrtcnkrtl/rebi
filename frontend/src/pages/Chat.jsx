@@ -5,11 +5,12 @@ import { useTheme } from "../context/ThemeContext";
 import { API_URL } from "../lib/supabase";
 import { apiAuthHeaders } from "../lib/apiAuth";
 import { DEMO_USER_ID } from "../lib/demoUser";
-import { formatApiErrorDetail, isNetworkError } from "../lib/apiErrors";
+import { formatApiErrorDetail, friendlySorryBody } from "../lib/apiErrors";
 import { isConsentError, requestConsentRecovery } from "../lib/consentRecovery";
-import { Bot, Send, Loader2, Sparkles, Crown, Lock, ArrowRight, X, RotateCcw, ClipboardList } from "lucide-react";
+import { Bot, Send, Loader2, Sparkles, Crown, Lock, ArrowRight, X, ClipboardList } from "lucide-react";
 import ThemePatternOverlay from "../components/ThemePatternOverlay";
 import AiDisclaimer from "../components/AiDisclaimer";
+import SorryState from "../components/SorryState";
 import { useTranslation } from "react-i18next";
 import { getRoutineSnapshot, isRoutineTrackingAccepted } from "../lib/routineTracking";
 
@@ -446,17 +447,7 @@ export default function Chat() {
           setHistory([...newHist, { role: "assistant", content: t("common.consentRecoveryBody") }]);
           return;
         }
-        let errText = formatApiErrorDetail(data) + (res.status ? ` (${res.status})` : "");
-        if (res.status === 401) {
-          errText =
-            "Oturum süresi doldu veya giriş doğrulanamadı. Çıkış yapıp tekrar giriş yapmayı dene. " +
-            errText;
-        }
-        if (res.status === 502 || res.status === 503) {
-          errText =
-            "Sunucu geçici olarak yanıt vermiyor. Biraz sonra tekrar dene. " + errText;
-        }
-        failWith(`${t("chat.errorNoReply")} ${errText}`);
+        failWith(friendlySorryBody(t, res.status));
         return;
       }
       if (data.chat_quota_exceeded) {
@@ -469,7 +460,7 @@ export default function Chat() {
       const reply = typeof data.reply === "string" ? data.reply : formatApiErrorDetail(data);
       setHistory([...newHist, { role: "assistant", content: reply }]);
     } catch (e) {
-      failWith(isNetworkError(e) ? t("chat.errorNetwork") : t("chat.errorGeneric"));
+      failWith(friendlySorryBody(t, 0, e));
     } finally {
       setLoading(false);
     }
@@ -772,29 +763,29 @@ export default function Chat() {
                   ref={isLast && !isUser ? lastReplyRef : undefined}
                   className={`flex flex-col ${isUser ? "items-end" : "items-start"} scroll-mt-3`}
                 >
-                  <div
-                    className={`max-w-[88%] px-4 py-3 rounded-2xl text-left text-[15px] sm:text-sm leading-relaxed break-words ${
-                      isUser
-                        ? "text-white rounded-br-md"
-                        : msg.error
-                          ? "bg-red-50 text-red-900 border border-red-100 rounded-bl-md"
+                  {msg.error ? (
+                    <SorryState
+                      variant="inline"
+                      title={t("sorry.title")}
+                      body={msg.content || t("sorry.body")}
+                      accent={theme.primary}
+                      onRetry={
+                        msg.retryText && isLast && !loading && !paywallOpen
+                          ? () => retryAt(i)
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <div
+                      className={`max-w-[88%] px-4 py-3 rounded-2xl text-left text-[15px] sm:text-sm leading-relaxed break-words ${
+                        isUser
+                          ? "text-white rounded-br-md"
                           : "bg-gray-100 text-gray-800 rounded-bl-md"
-                    }`}
-                    style={isUser ? { backgroundColor: theme.primary } : {}}
-                  >
-                    <MessageText text={msg.content} linkColor={isUser ? undefined : theme.primary} />
-                  </div>
-                  {msg.error && msg.retryText && isLast && (
-                    <button
-                      type="button"
-                      onClick={() => retryAt(i)}
-                      disabled={loading || paywallOpen}
-                      className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-xl border bg-white disabled:opacity-50"
-                      style={{ borderColor: theme.primaryLight, color: theme.primary }}
+                      }`}
+                      style={isUser ? { backgroundColor: theme.primary } : {}}
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      {t("chat.retry")}
-                    </button>
+                      <MessageText text={msg.content} linkColor={isUser ? undefined : theme.primary} />
+                    </div>
                   )}
                 </div>
               );

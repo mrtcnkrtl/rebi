@@ -562,8 +562,8 @@ class _TypingBubbleState extends State<TypingBubble>
   }
 }
 
-/// Yanıt alınamadı: sohbetin içine metin yazmak yerine sakin bir kart ve "Tekrar dene".
-class ChatErrorCard extends StatelessWidget {
+/// Yanıt alınamadı: sohbetin içine metin yazmak yerine özür tonunda sakin bir kart ve "Tekrar dene".
+class ChatErrorCard extends StatefulWidget {
   const ChatErrorCard({
     super.key,
     required this.failure,
@@ -576,20 +576,44 @@ class ChatErrorCard extends StatelessWidget {
   final RebiTheme theme;
   final VoidCallback onRetry;
 
-  /// Sunucunun HTTP durumu (destek için küçük yazılır); ağ hatasında null.
+  /// HTTP durumu (yalnızca debug; kullanıcıya gösterilmez).
   final int? status;
 
-  IconData get _icon => switch (failure) {
-    ChatFailure.offline => LucideIcons.wifiOff,
-    ChatFailure.server => LucideIcons.cloudOff,
-    ChatFailure.auth => LucideIcons.lock,
-    ChatFailure.rateLimited => LucideIcons.hourglass,
-    ChatFailure.generic => LucideIcons.circleAlert,
-  };
+  @override
+  State<ChatErrorCard> createState() => _ChatErrorCardState();
+}
+
+class _ChatErrorCardState extends State<ChatErrorCard> with SingleTickerProviderStateMixin {
+  late final AnimationController _breath;
+  late final Animation<double> _scale;
+  late final Animation<double> _opacity;
+
+  IconData get _icon => switch (widget.failure) {
+        ChatFailure.offline => LucideIcons.wifiOff,
+        ChatFailure.server => LucideIcons.cloudOff,
+        ChatFailure.auth => LucideIcons.lock,
+        ChatFailure.rateLimited => LucideIcons.hourglass,
+        ChatFailure.generic => LucideIcons.circleAlert,
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat(reverse: true);
+    _scale = Tween<double>(begin: 1, end: 1.06).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut));
+    _opacity = Tween<double>(begin: 1, end: 0.88).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final i18n = I18n.instance;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return RCard(
       padding: const EdgeInsets.all(14),
       radius: 18,
@@ -603,7 +627,16 @@ class ChatErrorCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(_icon, size: 18, color: Tw.amber600),
+                child: reduceMotion
+                    ? Icon(_icon, size: 18, color: Tw.amber600)
+                    : AnimatedBuilder(
+                        animation: _breath,
+                        builder: (_, child) => Opacity(
+                          opacity: _opacity.value,
+                          child: Transform.scale(scale: _scale.value, child: child),
+                        ),
+                        child: Icon(_icon, size: 18, color: Tw.amber600),
+                      ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -611,16 +644,14 @@ class ChatErrorCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      i18n.t(failure.messageKey),
-                      style: tx(13, c: Tw.amber900, h: snug),
+                      i18n.t('mobileChat.sorryTitle'),
+                      style: tx(13, w: 6, c: Tw.amber900, h: snug),
                     ),
-                    if (status != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '($status)',
-                        style: tx(11, c: Tw.amber900.withValues(alpha: .7)),
-                      ),
-                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      i18n.t(widget.failure.messageKey),
+                      style: tx(13, c: Tw.amber900.withValues(alpha: .9), h: snug),
+                    ),
                   ],
                 ),
               ),
@@ -630,7 +661,7 @@ class ChatErrorCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: SecondaryButton(
-              onPressed: onRetry,
+              onPressed: widget.onRetry,
               minHeight: 48,
               fontSize: 13,
               icon: LucideIcons.refreshCw,

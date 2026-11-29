@@ -784,6 +784,7 @@
       "shelf": "{{n}} finished"
     },
     "retry": "Try again",
+    "sorryTitle": "We're sorry",
     "error": {
       "offline": "Couldn't connect. Check your internet and try again.",
       "server": "The server isn't responding right now. Try again in a moment.",
@@ -792,6 +793,7 @@
       "generic": "Couldn't get a reply. Want to try again?"
     }
   },
+
   "mobileAccount": {
     "unavailable": "Account settings aren't available right now.",
     "intro": {

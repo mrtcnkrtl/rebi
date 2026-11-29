@@ -316,6 +316,18 @@
     "consentRecoveryBody": "To keep using Rebi we must record your privacy notice and explicit consent approval. After approving, send your message again.",
     "consentRecoveryCta": "Approve and continue"
   },
+  "sorry": {
+    "title": "We're sorry",
+    "body": "Something went wrong. Could you try again in a moment?",
+    "retry": "Try again",
+    "home": "Back to home",
+    "auth": "We couldn't verify your session. Sign out and sign in again.",
+    "network": "Couldn't connect. Check your internet and try again.",
+    "server": "The server isn't responding right now. Try again in a moment.",
+    "rateLimited": "We're going a bit fast. Wait a few seconds and try again.",
+    "pageBody": "Something went wrong while loading this page. You can try again or go home."
+  },
+
   "subscribe": {
     "title": "Rebi Plus",
     "subtitle": "Unlimited AI chat and premium themes"

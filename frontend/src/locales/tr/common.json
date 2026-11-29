@@ -316,6 +316,18 @@
     "consentRecoveryBody": "Rebi'yi kullanmaya devam etmek için KVKK aydınlatma metni ve açık rıza onayını kaydetmemiz gerekiyor. Onayladıktan sonra mesajını tekrar gönderebilirsin.",
     "consentRecoveryCta": "Onayla ve devam et"
   },
+  "sorry": {
+    "title": "Özür dileriz",
+    "body": "Bir şeyler ters gitti. Biraz sonra tekrar dener misin?",
+    "retry": "Tekrar dene",
+    "home": "Ana sayfaya dön",
+    "auth": "Oturumun doğrulanamadı. Çıkış yapıp tekrar giriş yapmayı dene.",
+    "network": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
+    "server": "Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene.",
+    "rateLimited": "Çok hızlı gidiyoruz. Birkaç saniye bekleyip tekrar dene.",
+    "pageBody": "Sayfa yüklenirken bir sorun oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsin."
+  },
+
   "subscribe": {
     "title": "Rebi Plus",
     "subtitle": "Sınırsız AI sohbet ve premium temalar"

@@ -784,6 +784,7 @@
       "shelf": "{{n}} ürün bitti"
     },
     "retry": "Tekrar dene",
+    "sorryTitle": "Özür dileriz",
     "error": {
       "offline": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
       "server": "Sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene.",
@@ -792,6 +793,7 @@
       "generic": "Yanıt alınamadı. Tekrar dener misin?"
     }
   },
+
   "mobileAccount": {
     "unavailable": "Hesap ayarları şu an kullanılamıyor.",
     "intro": {
