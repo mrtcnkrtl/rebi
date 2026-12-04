@@ -41,9 +41,19 @@ import {
   fetchStoreProduct,
   fetchStoreProducts,
   formatPrice,
+  hasPackshot,
   productImage,
   productLabel,
 } from "../lib/storeApi";
+
+/** Rafta / kartta yer tutucu silüet tipi. */
+function vesselKind(product) {
+  const t = String(product?.product_type || "").toLowerCase();
+  if (t === "moisturizer" || t === "mask") return "jar";
+  if (t === "cleanser" || t === "toner") return "tube";
+  if (t === "sunscreen") return "bottle";
+  return "serum";
+}
 
 const CONCERN_IDS = ["acne", "pigmentation", "dryness", "aging", "sensitivity", "undereye", "oiliness", "pores"];
 
@@ -130,17 +140,72 @@ function useStoreCart() {
 function ProductThumb({ product, lang, strength, size = "md", thumbRef }) {
   const img = productImage(product, lang);
   const tint = tintFor(product, strength);
+  const packshot = hasPackshot(product) || img?.packshot;
+  const kind = vesselKind(product);
+
+  /* Gerçek ürün fotoğrafı: oran korunur, alt hizalı — slab/crop yok */
+  if (packshot && img?.url) {
+    const cls =
+      size === "lg"
+        ? "store-packshot store-packshot--lg"
+        : size === "shelf"
+          ? "store-packshot"
+          : "store-packshot";
+    return (
+      <span ref={thumbRef} className={cls}>
+        <img
+          src={img.url}
+          alt={img.alt || ""}
+          className="store-packshot__img"
+          style={{ filter: imageFilter(strength) }}
+          draggable={false}
+        />
+      </span>
+    );
+  }
+
+  /* Raf yer tutucu: tipine göre cam şişe / kavanoz / tüp (SVG kartı değil) */
+  if (size === "shelf") {
+    return (
+      <span
+        ref={thumbRef}
+        className={`store-vessel store-vessel--${kind}`}
+        role="img"
+        aria-label={img?.alt || productLabel(product, lang)}
+      >
+        <span
+          className="store-vessel__cap"
+          style={{ background: `linear-gradient(160deg, #2a6b64 0%, ${tint.solid} 45%, #062b27 100%)` }}
+        />
+        <span
+          className="store-vessel__neck"
+          style={{
+            background: `linear-gradient(90deg, rgba(255,255,255,0.35), ${tint.edge} 40%, rgba(0,0,0,0.18))`,
+          }}
+        />
+        <span className="store-vessel__body" style={{ background: tint.face }}>
+          <span className="store-vessel__liquid" style={{ background: tint.bar }} aria-hidden="true" />
+          <span className="store-vessel__label" aria-hidden="true">
+            <span className="store-vessel__dot" style={{ borderColor: tint.solid, color: tint.solid }} />
+            <span className="store-vessel__bar" style={{ background: tint.solid }} />
+            <span className="store-vessel__bar store-vessel__bar--short" style={{ background: tint.edge }} />
+          </span>
+        </span>
+        <span className="store-vessel__shine" aria-hidden="true" />
+        <span className="store-vessel__foot" aria-hidden="true" />
+      </span>
+    );
+  }
+
   const dims =
     size === "lg"
       ? { w: 220, h: 280, depth: 18, r: 28 }
-      : size === "shelf"
-        ? { w: 108, h: 168, depth: 22, r: 18 }
-        : { w: 148, h: 176, depth: 14, r: 22 };
+      : { w: 148, h: 176, depth: 14, r: 22 };
 
   return (
     <span
       ref={thumbRef}
-      className={`store-product-thumb relative block${size === "shelf" ? " store-product-thumb--shelf" : ""}`}
+      className="store-product-thumb relative block"
       style={{ width: dims.w, height: dims.h, transformStyle: "preserve-3d" }}
     >
       {Array.from({ length: Math.max(1, Math.round(dims.depth / 2)) }, (_, i) => (
@@ -163,7 +228,7 @@ function ProductThumb({ product, lang, strength, size = "md", thumbRef }) {
           <img
             src={img.url}
             alt={img.alt || ""}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain object-bottom p-2"
             style={{ filter: imageFilter(strength) }}
             draggable={false}
           />
@@ -173,15 +238,6 @@ function ProductThumb({ product, lang, strength, size = "md", thumbRef }) {
           </span>
         )}
         <span className="pointer-events-none absolute inset-0" style={{ background: tint.wash }} />
-        {size === "shelf" ? (
-          <span
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/3"
-            style={{
-              background: "linear-gradient(90deg, rgba(255,255,255,0.28), transparent 75%)",
-            }}
-            aria-hidden="true"
-          />
-        ) : null}
       </span>
     </span>
   );
@@ -297,8 +353,14 @@ function CartDrawer({ open, onClose, cart, catalog, lang, t }) {
                 const img = productImage(row.product, lang);
                 return (
                   <li key={row.slug} className="flex gap-3 rounded-2xl border border-rule bg-white p-3">
-                    <div className="h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-paper">
-                      {img?.url ? <img src={img.url} alt="" className="h-full w-full object-cover" /> : null}
+                    <div className="flex h-16 w-14 shrink-0 items-end justify-center overflow-hidden rounded-xl bg-paper p-1">
+                      {img?.url ? (
+                        <img
+                          src={img.url}
+                          alt=""
+                          className={`max-h-full max-w-full ${img.packshot ? "object-contain" : "h-full w-full object-cover rounded-lg"}`}
+                        />
+                      ) : null}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-ink">{productLabel(row.product, lang)}</p>
@@ -395,7 +457,9 @@ function ShelfProduct({ product, lang, t, strength, onAdd, cartRef }) {
         </span>
         <span className="scene-3d block">
           <span className="scene-3d__tilt">
-            <span className="store-shelf-slot__pose">
+            <span
+              className={`store-shelf-slot__pose${hasPackshot(product) ? " store-shelf-slot__pose--packshot" : ""}`}
+            >
               <ProductThumb product={product} lang={lang} strength={strength} size="shelf" thumbRef={thumbRef} />
             </span>
           </span>
@@ -1010,11 +1074,16 @@ function StoreDetail() {
                       className="flex items-center gap-3 rounded-2xl border bg-white p-3 transition hover:-translate-y-0.5"
                       style={{ borderColor: pt.border }}
                     >
-                      <span className="relative h-16 w-14 overflow-hidden rounded-xl" style={{ background: pt.face }}>
+                      <span className="relative flex h-16 w-14 items-end justify-center overflow-hidden rounded-xl p-1" style={{ background: pt.face }}>
                         {productImage(p, lang)?.url ? (
-                          <img src={productImage(p, lang).url} alt="" className="h-full w-full object-cover" style={{ filter: imageFilter(s) }} />
+                          <img
+                            src={productImage(p, lang).url}
+                            alt=""
+                            className={`max-h-full max-w-full ${hasPackshot(p) ? "object-contain" : "h-full w-full object-cover rounded-lg"}`}
+                            style={{ filter: imageFilter(s) }}
+                          />
                         ) : null}
-                        <span className="absolute inset-0" style={{ background: pt.wash }} />
+                        <span className="pointer-events-none absolute inset-0" style={{ background: pt.wash }} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{productLabel(p, lang)}</span>
