@@ -130,12 +130,17 @@ function useStoreCart() {
 function ProductThumb({ product, lang, strength, size = "md", thumbRef }) {
   const img = productImage(product, lang);
   const tint = tintFor(product, strength);
-  const dims = size === "lg" ? { w: 220, h: 280, depth: 18, r: 28 } : { w: 148, h: 176, depth: 14, r: 22 };
+  const dims =
+    size === "lg"
+      ? { w: 220, h: 280, depth: 18, r: 28 }
+      : size === "shelf"
+        ? { w: 108, h: 168, depth: 22, r: 18 }
+        : { w: 148, h: 176, depth: 14, r: 22 };
 
   return (
     <span
       ref={thumbRef}
-      className="store-product-thumb relative block"
+      className={`store-product-thumb relative block${size === "shelf" ? " store-product-thumb--shelf" : ""}`}
       style={{ width: dims.w, height: dims.h, transformStyle: "preserve-3d" }}
     >
       {Array.from({ length: Math.max(1, Math.round(dims.depth / 2)) }, (_, i) => (
@@ -168,9 +173,24 @@ function ProductThumb({ product, lang, strength, size = "md", thumbRef }) {
           </span>
         )}
         <span className="pointer-events-none absolute inset-0" style={{ background: tint.wash }} />
+        {size === "shelf" ? (
+          <span
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/3"
+            style={{
+              background: "linear-gradient(90deg, rgba(255,255,255,0.28), transparent 75%)",
+            }}
+            aria-hidden="true"
+          />
+        ) : null}
       </span>
     </span>
   );
+}
+
+function chunkShelfRows(list, size = 4) {
+  const rows = [];
+  for (let i = 0; i < list.length; i += size) rows.push(list.slice(i, i + size));
+  return rows;
 }
 
 function PriceBlock({ product, lang, t, className = "" }) {
@@ -338,6 +358,93 @@ function CartDrawer({ open, onClose, cart, catalog, lang, t }) {
   );
 }
 
+function ShelfProduct({ product, lang, t, strength, onAdd, cartRef }) {
+  const thumbRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const img = productImage(product, lang);
+  const price = formatPrice(product, lang);
+  const tint = tintFor(product, strength);
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await flyProductToCart({
+        fromEl: thumbRef.current,
+        toEl: cartRef?.current || document.querySelector("[data-store-cart-target]"),
+        imageUrl: img?.url,
+      });
+      onAdd(product.slug);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="store-shelf-slot group">
+      <Link
+        to={`/magaza/${product.slug}`}
+        className="store-shelf-slot__stage"
+        aria-label={productLabel(product, lang)}
+      >
+        <span className="store-shelf-slot__shadow" aria-hidden="true" />
+        <span className="absolute right-1 top-1 z-10 scale-90">
+          <ComingSoonBadge t={t} />
+        </span>
+        <span className="scene-3d block">
+          <span className="scene-3d__tilt">
+            <span className="store-shelf-slot__pose">
+              <ProductThumb product={product} lang={lang} strength={strength} size="shelf" thumbRef={thumbRef} />
+            </span>
+          </span>
+        </span>
+      </Link>
+      <div className="store-shelf-slot__tag">
+        <Link to={`/magaza/${product.slug}`}>
+          <h2 className="font-display text-[15px] font-medium leading-snug text-ink line-clamp-2">
+            {productLabel(product, lang)}
+          </h2>
+        </Link>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <PriceBlock product={product} lang={lang} t={t} className="[&_p]:!text-lg [&_p]:!leading-none" />
+          <p
+            className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+            style={{ background: tint.wash, color: tint.solid }}
+          >
+            {product.size_label || "—"}
+          </p>
+        </div>
+        <div className="mt-2 flex flex-wrap justify-center gap-1">
+          {(product.concerns || []).slice(0, 1).map((c) => (
+            <ConcernBadge key={c} id={c} t={t} />
+          ))}
+        </div>
+        <div className="mt-2.5 flex gap-1.5">
+          <Link
+            to={`/magaza/${product.slug}`}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl border border-rule bg-white text-xs font-semibold text-ink-soft hover:border-teal-200 hover:text-teal-800"
+          >
+            {t("store.view")}
+          </Link>
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={busy}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl bg-ink px-2 text-xs font-bold text-paper shadow-[0_3px_0_#062b27] disabled:opacity-60"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            {t("store.addToCart")}
+          </button>
+        </div>
+        {!price ? <p className="mt-1.5 text-[10px] text-ink-soft">{t("store.cartPreviewNote")}</p> : null}
+      </div>
+    </article>
+  );
+}
+
+/** Eski kart yüzeyi (detay sayfası “benzerler” şeridi için). */
 function ProductCard({ product, lang, t, strength, onAdd, cartRef }) {
   const thumbRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -684,17 +791,24 @@ function StoreList() {
           ) : filtered.length === 0 ? (
             <p className="mt-12 text-center text-sm text-ink-soft">{t("store.empty")}</p>
           ) : (
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((p) => (
-                <ProductCard
-                  key={p.slug}
-                  product={p}
-                  lang={lang}
-                  t={t}
-                  strength={strengthFor(p, strengthIndex)}
-                  onAdd={onAdd}
-                  cartRef={cartRef}
-                />
+            <div className="store-aisle mt-10" aria-label={t("store.eyebrow")}>
+              {chunkShelfRows(filtered, 4).map((row, rowIdx) => (
+                <section key={`shelf-${rowIdx}`} className="store-shelf">
+                  <div className="store-shelf__rail">
+                    {row.map((p) => (
+                      <ShelfProduct
+                        key={p.slug}
+                        product={p}
+                        lang={lang}
+                        t={t}
+                        strength={strengthFor(p, strengthIndex)}
+                        onAdd={onAdd}
+                        cartRef={cartRef}
+                      />
+                    ))}
+                  </div>
+                  <div className="store-shelf__plank" aria-hidden="true" />
+                </section>
               ))}
             </div>
           )}

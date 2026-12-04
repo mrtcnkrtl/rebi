@@ -354,6 +354,150 @@
 }
 }
 
+/* Mağaza: eczane rafı — ürünler plank üzerinde ayakta, hafif 3B */
+.store-aisle {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+}
+.store-shelf {
+  --shelf-depth: 28px;
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.35rem;
+  padding: 1.15rem 0.85rem 0;
+  background:
+    linear-gradient(180deg, rgba(11, 61, 56, 0.08) 0%, transparent 42%),
+    linear-gradient(145deg, #e8efe9 0%, #d7e4df 48%, #c9d8d2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 24px 48px -28px rgba(6, 43, 39, 0.45);
+  overflow: hidden;
+}
+.store-shelf::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 42% 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(247, 243, 236, 0.55), transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 46px,
+      rgba(11, 61, 56, 0.035) 46px 47px
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+.store-shelf__rail {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 0.5rem;
+  align-items: end;
+  padding: 0.35rem 0.35rem 0;
+  perspective: 900px;
+}
+@media (min-width: 640px) {
+  .store-shelf__rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem 0.65rem;
+  }
+}
+@media (min-width: 1024px) {
+  .store-shelf__rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.store-shelf__plank {
+  position: relative;
+  z-index: 2;
+  margin-top: -0.15rem;
+  height: calc(var(--shelf-depth) + 10px);
+  border-radius: 0 0 1.1rem 1.1rem;
+  background:
+    linear-gradient(180deg, #f3ebe0 0%, #e4d5c0 38%, #cbb89a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -8px 14px rgba(90, 64, 32, 0.18),
+    0 18px 28px -16px rgba(6, 43, 39, 0.5);
+  transform: perspective(700px) rotateX(18deg);
+  transform-origin: top center;
+}
+.store-shelf__plank::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 0;
+  height: 7px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, rgba(11, 61, 56, 0.22), rgba(11, 61, 56, 0.05));
+}
+.store-shelf-slot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0 0.2rem 0.35rem;
+  text-align: center;
+}
+.store-shelf-slot__stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 11.5rem;
+  transform-style: preserve-3d;
+}
+.store-shelf-slot__shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0.15rem;
+  width: 58%;
+  height: 14px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(6, 43, 39, 0.35), transparent 70%);
+  transform: translateX(-50%) translateZ(-2px);
+  filter: blur(1px);
+  pointer-events: none;
+}
+.store-shelf-slot__pose {
+  display: block;
+  transform-style: preserve-3d;
+  transform: rotateY(-16deg) rotateX(8deg) translateZ(12px);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.store-shelf-slot:hover .store-shelf-slot__pose,
+.store-shelf-slot:focus-within .store-shelf-slot__pose {
+  transform: rotateY(-4deg) rotateX(2deg) translateZ(22px) translateY(-6px);
+}
+.store-shelf-slot__tag {
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid rgba(11, 61, 56, 0.12);
+  background: rgba(247, 243, 236, 0.92);
+  backdrop-filter: blur(8px);
+  padding: 0.65rem 0.7rem 0.75rem;
+  box-shadow: 0 10px 22px -18px rgba(6, 43, 39, 0.55);
+}
+.store-product-thumb--shelf {
+  filter: drop-shadow(0 18px 16px rgba(6, 43, 39, 0.28));
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-shelf-slot__pose {
+    transition: none !important;
+  }
+  .store-shelf-slot:hover .store-shelf-slot__pose,
+  .store-shelf-slot:focus-within .store-shelf-slot__pose {
+    transform: rotateY(-16deg) rotateX(8deg) translateZ(12px);
+  }
+}
+
 /* Mağaza: sepete uçuş — belirgin paketle / mühürle / uç */
 .store-fly {
   position: fixed;
