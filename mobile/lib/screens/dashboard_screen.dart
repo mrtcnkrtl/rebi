@@ -30,6 +30,7 @@ import '../ui/components/weather_place_sheet.dart';
 import '../ui/tw.dart';
 import '../ui/widgets/stage_overlap.dart';
 import '../ui/widgets/common.dart';
+import 'today/coach_card.dart';
 import 'today/now_card.dart';
 import 'today/routine_hero.dart';
 import 'today/empty_start.dart';
@@ -475,6 +476,11 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
           trackingSince: _trackingSince(),
         ),
         const SizedBox(height: 14),
+        // Rebi'nin koç kartı: günün bağlamına göre tek cümle ve (bölüm öneriyorsa) tek düğme.
+        _withPlan((plan) => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: CoachCard(plan: plan, theme: theme, hasMorning: today.morning.isNotEmpty, hasEvening: today.evening.isNotEmpty),
+            )),
         NowCard(
           controller: actions.plan,
           theme: theme,

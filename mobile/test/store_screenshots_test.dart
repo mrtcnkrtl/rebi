@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart' show Size, TextField, TextInputAction;
 import 'package:flutter/painting.dart' show debugDisableShadows;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rebi/core/story/journey_progress.dart';
+import 'package:rebi/screens/journey/journey_screen.dart';
 import 'package:rebi/screens/today/today_clock.dart';
+import 'package:rebi/state/journey_controller.dart';
 import 'package:rebi/ui/tw.dart';
 
 import 'helpers/app_harness.dart';
@@ -64,6 +70,32 @@ void main() {
     return b;
   }
 
+  /// Yolculuk içeriği gerçek varlıktan okunur: okuma gerçek zamanda, kareler arasında beklenir (sahte saatte askıda kalmasın).
+  Future<void> journeyLoaded(WidgetTester t, {Finder? until}) async {
+    for (var i = 0; i < 40 && (!JourneyController.instance.ready || (until != null && until.evaluate().isEmpty)); i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await t.pump();
+    }
+    await settle(t);
+  }
+
+  /// Yolculukta birkaç gün geçmiş gibi: ilk üç bölüm bitti, 4 günlük seri, 3 günlük seri mührü.
+  Map<String, Object> journeyPrefs() {
+    final now = DateTime.now();
+    String day(int ago) => DateTime(now.year, now.month, now.day - ago).toIso8601String().substring(0, 10);
+    return {
+      JourneyController.storageKey(testUserId): jsonEncode(JourneyProgress(
+        completed: const {'hello': 2, 'cleanse': 2, 'barrier': 1},
+        leaves: 55,
+        streak: 4,
+        lastActive: day(0),
+        activeDays: [day(3), day(2), day(1), day(0)],
+        answers: const {'skin_feel': 'mixed', 'focus': 'acne'},
+        seals: const ['streak:3'],
+      ).toJson()),
+    };
+  }
+
   final shots = <(String, Future<void> Function(WidgetTester, Size, double, Directory, String))>[
     ('01-bugun', (t, size, scale, dir, lang) async {
       await pumpApp(t, location: '/dashboard', lang: lang, prefs: demoPrefs(lang: lang, store: true), backend: backend(lang), realFonts: true, size: size);
@@ -112,6 +144,31 @@ void main() {
       Tw.dark = true;
       await pumpApp(t, location: '/dashboard', lang: lang, prefs: demoPrefs(lang: lang, store: true), backend: backend(lang), realFonts: true, size: size);
       await shoot(t, '08-bugun-koyu', width: size.width * scale, into: dir);
+    }),
+    ('09-yolculuk', (t, size, scale, dir, lang) async {
+      JourneyController.instance.reset();
+      // Varlık önbelleği önceki testin sahte saatinde açılmış okumayı tutar; o Future bu testte hiç tamamlanmaz.
+      rootBundle.clear();
+      await pumpApp(t, location: '/dashboard/journey', lang: lang, prefs: {...demoPrefs(lang: lang, store: true), ...journeyPrefs()}, backend: backend(lang), realFonts: true, size: size);
+      await journeyLoaded(t);
+      await shoot(t, '09-yolculuk', width: size.width * scale, into: dir);
+    }),
+    ('10-rebi', (t, size, scale, dir, lang) async {
+      JourneyController.instance.reset();
+      // Varlık önbelleği önceki testin sahte saatinde açılmış okumayı tutar; o Future bu testte hiç tamamlanmaz.
+      rootBundle.clear();
+      // Önce harita: içerik yüklensin, sonra oynatıcıya geçilir (içeriksiz açılan oynatıcı boş kalır).
+      await pumpApp(t, location: '/dashboard/journey', lang: lang, prefs: {...demoPrefs(lang: lang, store: true), ...journeyPrefs()}, backend: backend(lang), realFonts: true, size: size);
+      await journeyLoaded(t);
+      GoRouter.of(t.element(find.byType(JourneyScreen))).go('/dashboard/journey/play/hello');
+      await journeyLoaded(t, until: find.text(tr('mobileJourney.continue')));
+      await tapText(t, tr('mobileJourney.continue'));
+      await tapText(t, tr('mobileJourney.continue'));
+      // Kişisel soruya cevap: Rebi cevaba özel konuşur; daktilo yazısı bitene kadar beklenir.
+      await tapText(t, lang == 'en' ? 'Oily T-zone, dry cheeks' : 'T bölgem yağlı, yanaklarım kuru');
+      await t.pump(const Duration(seconds: 4));
+      await settle(t);
+      await shoot(t, '10-rebi', width: size.width * scale, into: dir);
     }),
   ];
 

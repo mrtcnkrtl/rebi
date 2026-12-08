@@ -1804,5 +1804,132 @@
       "Akşam": "Evening",
       "Günlük": "During the day"
     }
+  },
+  "mobileJourney": {
+    "title": "Skin journey",
+    "eyebrow": "Two minutes a day with Rebi",
+    "subtitle": "Short chapters, tiny real-life tasks.",
+    "mascotName": "Rebi",
+    "mascotLabel": "Rebi, your skincare companion",
+    "menuHint": "Short chapters with Rebi and a daily streak",
+    "leavesLabel": "Leaves",
+    "streakLabel": "Streak",
+    "streakDays": "{{count}} days",
+    "weekLabel": "This week",
+    "weekValue": "{{done}}/{{goal}}",
+    "minutes": "{{count}} min",
+    "start": "Start",
+    "replay": "Play again",
+    "continue": "Continue",
+    "check": "Check",
+    "close": "Close",
+    "locked": "Unlocks after the previous chapter",
+    "done": "Completed",
+    "next": "Up next",
+    "correct": "Correct!",
+    "almost": "Almost",
+    "noted": "Noted",
+    "orderHint": "Tap the steps in the right order",
+    "orderReset": "Reset",
+    "questAccept": "Take the task",
+    "questLater": "Skip for now",
+    "questIntro": "I have a tiny task for you. Want to try it in real life?",
+    "tipEyebrow": "Rebi's note",
+    "rewardTitle": "Chapter complete",
+    "rewardLeaves": "+{{count}} leaves",
+    "rewardPerfect": "All correct: +{{count}} bonus",
+    "rewardStreak": "{{count}}-day streak",
+    "rewardReplay": "You'd finished this chapter before; your streak still continues.",
+    "rewardQuest": "Added to your tasks",
+    "backToPath": "Back to the path",
+    "nextChapter": "Next chapter",
+    "quitTitle": "Leave this chapter?",
+    "quitBody": "Your progress in this chapter won't be saved.",
+    "quitConfirm": "Leave",
+    "quitStay": "Keep going",
+    "quests": "Your tasks",
+    "questAutoHint": "Marks itself from your logs",
+    "questDone": "Done",
+    "questDoneToast": "+{{count}} leaves, great!",
+    "allDone": "You've finished every chapter. New ones are on the way!",
+    "progressLabel": "{{done}}/{{total}} steps",
+    "nextUp": "Up next: {{title}}",
+    "coach": {
+      "intro": "Hi, I'm Rebi! Shall we get to know your skin in tiny two-minute chapters?",
+      "routineDone": "Today's routine is done, great job! To celebrate, a {{minutes}}-minute chapter: {{title}}.",
+      "allDone": "Routine done, chapter done. You did everything for your skin today.",
+      "keepStreak": "We've been at it for {{count}} days. Add today with a {{minutes}}-minute chapter?",
+      "uvHigh": "UV is {{uv}} right now. Heading out? Sunscreen and shade are your best friends.",
+      "uvRefresh": "UV is {{uv}} right now. If you're outdoors, reapply sunscreen about every two hours.",
+      "morning": "Good morning! Your morning routine is waiting: a few minutes, all-day protection.",
+      "water": "You're a little low on water today. How about starting with a glass?",
+      "evening": "Time for your evening routine. Let your skin spend the night repairing.",
+      "quest": "I haven't forgotten your task: {{quest}}",
+      "chapter": "Today's chapter is ready: {{title}}. Just {{minutes}} minutes.",
+      "doneToday": "You finished today's chapter. We'll turn a new page tomorrow!",
+      "idle": "I'm here. If something's up with your skin, take a look at the journey.",
+      "meet": "Let's meet",
+      "startChapter": "Start chapter",
+      "openPath": "Open journey",
+      "questDone": "You completed your task! +{{leaves}} leaves, amazing.",
+      "questDoneEvening": "You marked your evening routine, so your task is done too! +{{leaves}} leaves, amazing.",
+      "questDoneMorning": "You did your morning routine, so the task I gave you is done! +{{leaves}} leaves.",
+      "questDonePhoto": "You added a photo to your journal, task done! +{{leaves}} leaves.",
+      "questsDone": "You completed {{count}} tasks at once! +{{leaves}} leaves.",
+      "questAuto": "Your task: {{quest}} It completes itself once you log it.",
+      "label": "Rebi says"
+    },
+    "cheer": {
+      "morning": "Morning routine done! Your skin starts the day protected.",
+      "evening": "Evening routine done. Good night, your skin is repairing.",
+      "both": "Both routines done today. You're amazing!"
+    },
+    "seals": {
+      "title": "Your seals",
+      "hint": "Finish units, keep your streak, complete tasks.",
+      "streak": "{{count}}-day streak",
+      "quests": "{{count}} tasks",
+      "newSeal": "New seal: {{name}}",
+      "newSeals": "New seal",
+      "locked": "Not earned yet"
+    },
+    "nudge": {
+      "keepStreak": {
+        "title": "Your {{count}}-day streak is going",
+        "body": "A short chapter is ready for today: {{title}}, {{minutes}} min. I'm here whenever you are."
+      },
+      "keepStreakQuest": {
+        "title": "Your {{count}}-day streak is going",
+        "body": "Today's small task: {{quest}} Tap \"Done\" once you have."
+      },
+      "nextChapter": {
+        "title": "Your next chapter is ready",
+        "body": "Nice progress yesterday. Up next: {{title}}, {{minutes}} min."
+      },
+      "comeback": {
+        "title": "Right where you left off",
+        "body": "No rush. Whenever you like, we can pick up with {{title}}, {{minutes}} min."
+      }
+    },
+    "nudges": {
+      "title": "Reminders from Rebi",
+      "hint": "In the evening, at most once a day: for your streak or next chapter. Respects your quiet hours.",
+      "off": "Notifications are off. To get Rebi's reminders, turn them on first in Me > Reminders."
+    },
+    "lockedUnit": "Unlocks after “{{unit}}”",
+    "focus": {
+      "title": "Your focus path",
+      "chosen": "Your focus: {{title}}. It comes right after the core units on your map.",
+      "suggested": "Based on your analysis, “{{title}}” could suit you. Pick another path if you like.",
+      "none": "Pick a path that focuses on a skin concern if you like; it comes after the core units.",
+      "noneOption": "Not now",
+      "badge": "For you",
+      "activesBadge": "One step further"
+    },
+    "a11y": {
+      "right": "correct answer",
+      "wrong": "your answer, not correct",
+      "placed": "Your order: {{steps}}"
+    }
   }
 }

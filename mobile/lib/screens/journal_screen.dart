@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ import '../core/i18n.dart';
 import '../core/image_quality.dart';
 import '../core/privacy_preferences.dart';
 import '../core/skin_photos.dart';
+import '../core/story/story_model.dart';
+import '../state/journey_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/theme_controller.dart';
 import '../ui/brand/palette.dart';
@@ -149,6 +152,9 @@ class _JournalScreenState extends State<JournalScreen> {
         'flow': 'journal',
       });
       Haptics.success();
+      // Cilt yolculuğundaki "günlüğe fotoğraf ekle" görevi kendiliğinden kapanır (bekleyen yoksa hiçbir şey olmaz).
+      final journey = JourneyController.instance;
+      unawaited(journey.ensure(lang: i18n.lang, uid: uid).then((_) => journey.observe(QuestTrigger.journalPhoto)));
       final issue = quality.tooDark ? i18n.t('mobileJournal.dark') : (quality.tooBlurry ? i18n.t('mobileJournal.blurry') : '');
       _notice = issue.isEmpty ? i18n.t('mobileJournal.saved') : i18n.t('mobileJournal.retake', {'issue': issue});
       await _load();

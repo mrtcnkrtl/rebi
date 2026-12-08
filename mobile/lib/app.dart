@@ -13,19 +13,24 @@ import 'router.dart';
 import 'state/auth_controller.dart';
 import 'state/store_controller.dart';
 import 'state/home_sync_controller.dart';
+import 'core/story/journey_remote.dart';
+import 'state/journey_controller.dart';
 import 'state/notifications_controller.dart';
 import 'state/outbox_sync_controller.dart';
 import 'state/theme_controller.dart';
 import 'ui/tw.dart';
 
 class RebiApp extends StatefulWidget {
-  const RebiApp({super.key, this.notifier, this.push});
+  const RebiApp({super.key, this.notifier, this.push, this.journeyRemote});
 
   /// Yerel bildirim kurucusu; verilmezse bildirimler kapalıdır (web, testler).
   final ReminderNotifier? notifier;
 
   /// Sunucu push istemcisi (Firebase); verilmezse yalnızca yerel bildirim.
   final PushClient? push;
+
+  /// Cilt yolculuğu senkronu; verilmezse ilerleme yalnızca telefonda kalır (testler).
+  final JourneyRemote? journeyRemote;
 
   @override
   State<RebiApp> createState() => _RebiAppState();
@@ -42,6 +47,7 @@ class _RebiAppState extends State<RebiApp> with WidgetsBindingObserver {
     notifier: widget.notifier ?? const UnsupportedNotifier(),
     push: widget.push ?? const NoPushClient(),
     appVersion: _appVersion,
+    journey: JourneyController.instance,
   );
 
   static Future<String?> _appVersion() async {
@@ -56,6 +62,8 @@ class _RebiAppState extends State<RebiApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Cilt yolculuğu hesaba senkronlanır (testlerde bağlanmaz: sunucusuz yerel kalır).
+    JourneyController.instance.remote ??= widget.journeyRemote;
     // Beta sürüm: "hata çıkabilir" uyarısı bu cihazda daha önce gösterilmediyse kabuktaki kapı açılışta bir kez gösterir.
     betaNoticePending = shouldShowBetaNotice();
     _notifications.openRoute.addListener(_openFromNotification);
@@ -65,7 +73,10 @@ class _RebiAppState extends State<RebiApp> with WidgetsBindingObserver {
   /// Uygulama öne gelince: bildirim izni, saat dilimi ve sunucu push durumu yeniden denetlenir.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_notifications.onAppResumed());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_notifications.onAppResumed());
+      unawaited(JourneyController.instance.sync());
+    }
   }
 
   /// Bildirime dokunulunca ilgili ekrana gider (uygulama kapalıyken açıldıysa ilk ekran o olur).

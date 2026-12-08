@@ -54,6 +54,13 @@ class MeScreen extends StatelessWidget {
         ],
         MenuGroup(rows: [
           MenuRow(
+            icon: LucideIcons.sprout,
+            color: theme.primary,
+            title: i18n.t('mobileJourney.title'),
+            hint: i18n.t('mobileJourney.menuHint'),
+            onTap: () => context.go('/dashboard/journey'),
+          ),
+          MenuRow(
             icon: LucideIcons.shield,
             color: theme.primary,
             title: i18n.t('mobileMe.account.title'),

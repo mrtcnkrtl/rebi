@@ -14,6 +14,7 @@ import 'core/firebase_push.dart';
 import 'core/i18n.dart';
 import 'core/local_notifications.dart';
 import 'core/local_store.dart';
+import 'core/story/journey_remote.dart';
 import 'core/notification_ports.dart';
 import 'router.dart';
 import 'ui/tw.dart';
@@ -29,7 +30,7 @@ Future<void> main() async {
     final reporter = await FirebaseCrashReporter.create();
     if (reporter != null) CrashReporting.reporter = reporter;
   }
-  runApp(RebiApp(notifier: await LocalNotificationsNotifier.create(), push: push));
+  runApp(RebiApp(notifier: await LocalNotificationsNotifier.create(), push: push, journeyRemote: const ApiJourneyRemote()));
 }
 
 /// Uygulama çizilmeden önceki hazırlık: yerel depo, Supabase oturumu, tarih biçimleri, çeviriler.

@@ -97,6 +97,9 @@ flutter:
     # Yalnızca mobilde olan metinler (web'de karşılığı yok; sync_locales.sh bu klasöre dokunmaz).
     - assets/mobile_locales/tr/
     - assets/mobile_locales/en/
+    # Cilt yolculuğu hikâye içeriği (docs/MOBIL-HIKAYE-MODULU.md); dil dosyası yoksa İngilizceye düşer.
+    - assets/stories/tr/
+    - assets/stories/en/
     # Yazı tipi lisansı (SIL OFL): Inter'i dağıtırken lisans metni paketle birlikte gitmeli.
     - assets/fonts/Inter-LICENSE.txt
     - assets/fonts/Fraunces-LICENSE.txt

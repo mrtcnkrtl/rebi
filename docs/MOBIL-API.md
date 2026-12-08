@@ -281,6 +281,30 @@ Akşam check-in'i; rutini risk skoruna göre uyarlar. Yapay zekâ izni gerekir.
   (`/me/reminder-settings` ile aynı; yoksa 2000). Geçmiş ekranı grafik referansını ve "hedefi tutturulan gün" sayısını bununla
   hesaplar; alanı bilmeyen eski sunucuda mobil 2000 kullanır.
 
+## Cilt yolculuğu
+
+Hikâye modülünün ilerlemesi ve analitiği (`backend/journey_sync.py`, göç `20261207120000_journey_progress_and_events.sql`).
+
+- `GET /me/journey?user_id=...` → `{ user_id, progress, version, synced }`. Kayıt yoksa `progress: null`, `version: 0`.
+- `PUT /me/journey` — `{ "user_id": "…", "progress": {…}, "base_version": 3 }`. `base_version` sunucudakiyle aynıysa yazılır,
+  yanıt yeni `version`'ı taşır. Arada başka cihaz yazdıysa **409**: gövde `progress` ve `version` ile güncel hâli taşır; istemci
+  birleştirip (`JourneyProgress.merge`) bu sürümle yeniden yazar. İlerleme bir nesne olmalı, en çok 64 KB (yoksa 422).
+  Birleştirme istemcidedir: puan ve yaprak kuralları içerikle birlikte uygulamadadır.
+- `POST /me/journey/events` — `{ "user_id": "…", "events": [{ "id", "name", "at", "props" }] }`, istekte en çok 50 olay.
+  Adlar: `chapter_started`, `chapter_completed`, `chapter_quit`, `quest_accepted`, `quest_completed`, `seal_earned`,
+  `coach_shown`, `coach_tapped`, `nudge_opened`, `nudges_toggled`, `focus_chosen`. Özellikler yalnızca `chapter`, `quest`, `seal`, `kind`,
+  `trigger` (metin, ≤64), `correct`, `total`, `step`, `leaves`, `streak` (sayı), `auto`, `on`, `replay` (mantıksal); gerisi
+  düşer. Aynı `id` ikinci kez yazılmaz (yeniden göndermek güvenli). Bilinmeyen ad ya da bozuk kimlik sessizce atlanır.
+- Tablo yoksa (göç uygulanmadıysa) **503**: telefon ilerlemeyi yerelde tutar ve sonra yeniden dener. Hesap silinince iki tablo
+  da silinir; kullanıcı RLS ile yalnızca kendi satırlarını okuyabilir. Huni: `journey_chapter_funnel` görünümü (service_role).
+- `GET /journey/content?lang=tr|en&have=<revision>` → `{ lang, revision, content }` (kişisel değil, kullanıcı kimliği yok).
+  Bölüm içeriğinin sunucu kopyası: `JOURNEY_CONTENT_DIR` (varsayılan `backend/journey_content/`) içindeki `<dil>.json`,
+  uygulamadaki `assets/stories/<dil>/journey.json` ile aynı biçimde. `revision` `have`'den büyükse `content` dolu, değilse
+  `null`. Dosya yoksa ya da geçersizse (şema 1 değil, `revision` < 1, bölümsüz ünite, 512 KB üstü) **404**: uygulama
+  paketlenmiş içerikle sürer. Telefon dil başına uygulama açıkken bir kez sorar, sıkı doğrular (hiçbir ünite/bölüm düşmemeli),
+  önbelleğe yazar. **Yayın:** paket dosyasını kopyala, `revision`'ı artır, sunucuya koy; bölüm kimlikleri ilerlemenin
+  anahtarıdır, değiştirilmez (yalnızca eklenir/düzeltilir).
+
 ## Olay yazımı: hata davranışı
 
 `POST /daily_tracking/ingest` veritabanına yazamazsa **503** döner (olay sessizce süreç belleğine yazılıp "tamam" denmez).

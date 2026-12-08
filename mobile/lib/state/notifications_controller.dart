@@ -14,8 +14,10 @@ import '../core/reminder_schedule.dart';
 import '../core/reminder_text.dart';
 import '../core/notification_snooze.dart';
 import '../core/silence_budget.dart';
+import '../core/story/journey_nudges.dart';
 import '../core/today_plan.dart';
 import 'auth_controller.dart';
+import 'journey_controller.dart';
 
 /// Cihaz kaydı bu kadar süre yenilenmediyse uygulama öne gelince yenilenir (saat farkı, push durumu taze kalsın).
 const reRegisterAfter = Duration(hours: 12);
@@ -43,6 +45,7 @@ class NotificationsController extends ChangeNotifier {
     String Function()? platform,
     DateTime Function()? clock,
     int Function()? utcOffsetMinutes,
+    this._journey,
   })  : _appVersion = appVersion ?? (() async => null),
         _platform = platform ?? (() => defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android'),
         _clock = clock ?? DateTime.now,
@@ -56,12 +59,17 @@ class NotificationsController extends ChangeNotifier {
       unawaited(_drainPushActions());
     }));
     _subs.add(_push.tokenRefreshes.listen((_) => unawaited(_register())));
+    // Bölüm/görev bitince ya da Rebi bildirimleri kapatılınca liste yeniden kurulur (parmak izi aynıysa dokunulmaz).
+    _journey?.addListener(_onJourney);
     _onAuth();
     unawaited(_openFromLaunch());
   }
 
   final AuthController _auth;
   final ReminderNotifier _notifier;
+
+  /// Rebi'nin yolculuk bildirimleri için (verilmezse kurulmaz). Bkz. [planJourneyNudges].
+  final JourneyController? _journey;
   final PushClient _push;
   final Future<String?> Function() _appVersion;
   final String Function() _platform;
@@ -283,9 +291,12 @@ class NotificationsController extends ChangeNotifier {
         if (uid == null || !supported) return;
         final plan = _plan;
         final now = _clock();
+        final rebi = enabled && plan != null ? await _rebiCompanions(uid, plan, now) : null;
+        if (_disposed || uid != _uid) return;
         // Sunucu gönderiyorsa yerel hatırlatıcı kurulmaz (çift bildirim olmaz); yalnızca telefonda ertelenen ("30 dk
-        // sonra") hatırlatmalar kurulur, çünkü sunucu onları bilmez.
-        final snoozesOnly = enabled && pushActive && plan != null && SnoozeStore.pending(uid, now).isNotEmpty;
+        // sonra") hatırlatmalar ve Rebi'nin bildirimleri kurulur, çünkü sunucu onları bilmez.
+        final localOnly = SnoozeStore.pending(uid, now).isNotEmpty || (rebi != null && rebi(const []).isNotEmpty);
+        final snoozesOnly = enabled && pushActive && plan != null && localOnly;
         if (!enabled || (pushActive && !snoozesOnly)) {
           // Kapalıysa ya da sunucu gönderiyorsa yerel bildirim kalmasın.
           if (_lastSignature != null) {
@@ -310,6 +321,7 @@ class NotificationsController extends ChangeNotifier {
             for (final a in notificationQuickActions(r.id))
               NotificationActionSpec(notificationActionId(r.id, a), i18n.t('mobileToday.actions.${a.labelKey}')),
           ],
+          companions: rebi,
         );
         final signature = '${i18n.lang}\n${scheduleSignature(items)}';
         if (signature == _lastSignature) return;
@@ -340,6 +352,51 @@ class NotificationsController extends ChangeNotifier {
           /* özet yazılamadı: uygulama kapalıyken düğme basılınca kalan bildirimler susmaz, başka bir şey olmaz */
         }
       });
+
+  void _onJourney() {
+    if (!_disposed && enabled) unawaited(_applySchedule());
+  }
+
+  /// Rebi'nin bildirimleri: yolculuk içeriği ve bu hesabın ilerlemesi yüklüyse ve kullanıcı kapatmadıysa. Sessiz saat ve
+  /// uyku saati planın ayarlarından; diğer hatırlatmalarla çakışmasın diye o ana kadar planlananlar verilir.
+  Future<List<PlannedNotification> Function(List<PlannedNotification>)?> _rebiCompanions(
+    String uid,
+    TodayPlan plan,
+    DateTime now,
+  ) async {
+    final journey = _journey;
+    if (journey == null) return null;
+    final i18n = I18n.instance;
+    try {
+      await journey.ensure(lang: i18n.lang, uid: uid);
+    } catch (_) {
+      return null;
+    }
+    if (!journey.ready || journey.uid != uid || !journey.nudgesEnabled) return null;
+    final content = journey.journey;
+    final progress = journey.progress;
+    return (planned) => [
+          for (final n in planJourneyNudges(
+            journey: content,
+            progress: progress,
+            now: now,
+            days: scheduleFutureDays + 1,
+            quiet: plan.settings.quiet,
+            sleepMinute: plan.settings.sleepMinutes,
+            occupied: [for (final p in planned) p.at],
+            busy: [for (final p in planned) if (p.reminderId != 'water_intake') p.at],
+          ))
+            PlannedNotification(
+              id: 0,
+              at: n.at,
+              title: i18n.t(n.titleKey, n.vars),
+              body: i18n.t(n.bodyKey, n.vars),
+              reminderId: journeyNudgeReminderId,
+              route: journeyNudgeRoute,
+              userId: uid,
+            ),
+        ];
+  }
 
   /// Zamanlama işleri sırayla çalışır: iki eşzamanlı "hepsini sil + kur" birbirini bozmasın.
   Future<void> _serialize(Future<void> Function() job) {
@@ -399,7 +456,10 @@ class NotificationsController extends ChangeNotifier {
   }
 
   void _open(String route) {
-    if (!_disposed) openRoute.value = route;
+    if (_disposed) return;
+    // Yolculuk haritasına yalnızca Rebi'nin bildirimi götürür.
+    if (route == journeyNudgeRoute) _journey?.track('nudge_opened');
+    openRoute.value = route;
   }
 
   void _notify() {
@@ -413,6 +473,7 @@ class NotificationsController extends ChangeNotifier {
       s.cancel();
     }
     _auth.removeListener(_onAuth);
+    _journey?.removeListener(_onJourney);
     unawaited(_recorded.close());
     openRoute.dispose();
     super.dispose();

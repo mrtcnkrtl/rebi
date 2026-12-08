@@ -45,6 +45,14 @@ SHOTS = [
         "tr": ("Gününü bilen\ncilt asistanı", "Rutinini, suyunu ve havayı bilen Rebi'ye sor."),
         "en": ("A skin assistant\nthat knows your day", "Ask Rebi, who knows your routine, water and weather."),
     }),
+    ("09-yolculuk", False, {
+        "tr": ("Rebi ile günde\niki dakika", "Kısa bölümler, gerçek hayatta minik görevler, seri."),
+        "en": ("Two minutes a day\nwith Rebi", "Short chapters, tiny real-life tasks and a streak."),
+    }),
+    ("10-rebi", False, {
+        "tr": ("Cildini birlikte\ntanıyalım", "Rebi sorar, dinler; cevabına göre anlatır."),
+        "en": ("Get to know\nyour skin together", "Rebi asks, listens and explains based on your answer."),
+    }),
     ("05-hatirlaticilar", False, {
         "tr": ("Hatırlatıcılar\nsenin saatlerinde", "Kendi saat aralığını seç, sessiz saatleri tanımla."),
         "en": ("Reminders on\nyour schedule", "Pick your own time windows and set quiet hours."),

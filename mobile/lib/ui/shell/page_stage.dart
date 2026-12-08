@@ -231,6 +231,8 @@ class _Segment extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
+      // Alt ağaç dışlandığı için ekran okuyucunun dokunma eylemi burada; seçili segmentte eylem yok.
+      onTap: selected ? null : onTap,
       child: Pressable(
         onTap: () {
           if (!selected) onTap();
@@ -268,6 +270,7 @@ class _BackLink extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         onTap: onTap,
         scale: .95,

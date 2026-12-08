@@ -1804,5 +1804,132 @@
       "Akşam": "Akşam",
       "Günlük": "Gün içinde"
     }
+  },
+  "mobileJourney": {
+    "title": "Cilt yolculuğu",
+    "eyebrow": "Rebi ile günde iki dakika",
+    "subtitle": "Kısa bölümler, gerçek hayatta minik görevler.",
+    "mascotName": "Rebi",
+    "mascotLabel": "Rebi, cilt bakımı arkadaşın",
+    "menuHint": "Rebi ile kısa bölümler ve günlük seri",
+    "leavesLabel": "Yaprak",
+    "streakLabel": "Seri",
+    "streakDays": "{{count}} gün",
+    "weekLabel": "Bu hafta",
+    "weekValue": "{{done}}/{{goal}}",
+    "minutes": "{{count}} dk",
+    "start": "Başla",
+    "replay": "Tekrar oyna",
+    "continue": "Devam",
+    "check": "Kontrol et",
+    "close": "Kapat",
+    "locked": "Önceki bölümü bitirince açılır",
+    "done": "Tamamlandı",
+    "next": "Sıradaki",
+    "correct": "Doğru!",
+    "almost": "Neredeyse",
+    "noted": "Not ettim",
+    "orderHint": "Adımlara doğru sırayla dokun",
+    "orderReset": "Sıfırla",
+    "questAccept": "Görevi al",
+    "questLater": "Şimdilik geç",
+    "questIntro": "Sana küçük bir görevim var. Gerçek hayatta denemeye ne dersin?",
+    "tipEyebrow": "Rebi'nin notu",
+    "rewardTitle": "Bölüm tamamlandı",
+    "rewardLeaves": "+{{count}} yaprak",
+    "rewardPerfect": "Hepsi doğru: +{{count}} bonus",
+    "rewardStreak": "{{count}} günlük seri",
+    "rewardReplay": "Bu bölümü daha önce bitirmiştin; serin yine de sürüyor.",
+    "rewardQuest": "Görev listene eklendi",
+    "backToPath": "Yola dön",
+    "nextChapter": "Sıradaki bölüm",
+    "quitTitle": "Bölümden çıkılsın mı?",
+    "quitBody": "Bu bölümdeki ilerlemen kaydedilmez.",
+    "quitConfirm": "Çık",
+    "quitStay": "Devam et",
+    "quests": "Görevlerin",
+    "questAutoHint": "Kayıtla kendiliğinden işaretlenir",
+    "questDone": "Yaptım",
+    "questDoneToast": "+{{count}} yaprak, harika!",
+    "allDone": "Bütün bölümleri bitirdin. Yenileri yolda!",
+    "progressLabel": "{{done}}/{{total}} adım",
+    "nextUp": "Sıradaki: {{title}}",
+    "coach": {
+      "intro": "Merhaba, ben Rebi! Cildini iki dakikalık küçük bölümlerle birlikte tanıyalım mı?",
+      "routineDone": "Bugünkü rutinin tamam, harika! Kutlamak için {{minutes}} dakikalık bir bölüm: {{title}}.",
+      "allDone": "Rutin tamam, bölüm tamam. Bugün cildin için her şeyi yaptın.",
+      "keepStreak": "{{count}} gündür birlikteyiz. Bugünü de {{minutes}} dakikalık bir bölümle ekleyelim mi?",
+      "uvHigh": "UV şu an {{uv}}. Dışarı çıkıyorsan güneş koruyucu ve gölge en iyi arkadaşın.",
+      "uvRefresh": "UV şu an {{uv}}. Dışarıdaysan güneş koruyucunu yaklaşık iki saatte bir tazele.",
+      "morning": "Günaydın! Sabah rutinin seni bekliyor; birkaç dakika, bütün gün koruma.",
+      "water": "Bugün su biraz az kaldı. Bir bardakla başlamaya ne dersin?",
+      "evening": "Akşam rutini zamanı. Cildin geceyi onarımla geçirsin.",
+      "quest": "Görevini unutmadım: {{quest}}",
+      "chapter": "Bugünkü bölüm hazır: {{title}}. Sadece {{minutes}} dakika.",
+      "doneToday": "Bugünkü bölümünü bitirdin. Yarın yeni bir sayfa açarız!",
+      "idle": "Buradayım. Cildinle ilgili bir sorun olursa yolculuğa göz at.",
+      "meet": "Tanışalım",
+      "startChapter": "Bölümü başlat",
+      "openPath": "Yolculuğa git",
+      "questDone": "Görevini tamamladın! +{{leaves}} yaprak, harikasın.",
+      "questDoneEvening": "Akşam rutinini işaretledin, görevin de tamam! +{{leaves}} yaprak, harikasın.",
+      "questDoneMorning": "Sabah rutinini yaptın, yarına verdiğim görev de tamam! +{{leaves}} yaprak.",
+      "questDonePhoto": "Günlüğüne fotoğraf ekledin, görevin tamam! +{{leaves}} yaprak.",
+      "questsDone": "{{count}} görevini birden tamamladın! +{{leaves}} yaprak.",
+      "questAuto": "Görevin: {{quest}} Kaydını yapınca kendiliğinden tamamlanır.",
+      "label": "Rebi diyor ki"
+    },
+    "cheer": {
+      "morning": "Sabah rutini tamam! Cildin güne korumalı başladı.",
+      "evening": "Akşam rutini tamam. İyi geceler, cildin onarımda.",
+      "both": "Bugünkü iki rutinin de tamam. Harikasın!"
+    },
+    "seals": {
+      "title": "Mühürlerin",
+      "hint": "Üniteyi bitir, seriyi sürdür, görevleri tamamla.",
+      "streak": "{{count}} günlük seri",
+      "quests": "{{count}} görev",
+      "newSeal": "Yeni mühür: {{name}}",
+      "newSeals": "Yeni mühür",
+      "locked": "Henüz kazanılmadı"
+    },
+    "nudge": {
+      "keepStreak": {
+        "title": "{{count}} günlük serin sürüyor",
+        "body": "Bugün için kısa bir bölüm hazır: {{title}}, {{minutes}} dk. Hazır olduğunda buradayım."
+      },
+      "keepStreakQuest": {
+        "title": "{{count}} günlük serin sürüyor",
+        "body": "Bugünkü küçük görevin: {{quest}} Yapınca \"Yaptım\" demen yeterli."
+      },
+      "nextChapter": {
+        "title": "Sıradaki bölüm hazır",
+        "body": "Dün güzel ilerledin. Devamı: {{title}}, {{minutes}} dk."
+      },
+      "comeback": {
+        "title": "Kaldığın yerdeyim",
+        "body": "Acele yok. İstediğinde {{title}} ile devam ederiz, {{minutes}} dk."
+      }
+    },
+    "nudges": {
+      "title": "Rebi'den hatırlatmalar",
+      "hint": "Akşam, günde en fazla bir kez: seri ya da sıradaki bölüm için. Sessiz saatlerine uyar.",
+      "off": "Bildirimler kapalı. Rebi'nin hatırlatmaları için önce Ben > Hatırlatıcılar'dan bildirimleri aç."
+    },
+    "lockedUnit": "“{{unit}}” bitince açılır",
+    "focus": {
+      "title": "Sana özel yol",
+      "chosen": "Odağın: {{title}}. Bu yol haritada temel ünitelerin hemen ardında.",
+      "suggested": "Analizine göre “{{title}}” sana iyi gelebilir. İstersen başka bir yol seç.",
+      "none": "İstersen bir cilt derdine odaklanan yol seç; haritada temel ünitelerin ardına gelir.",
+      "noneOption": "Şimdilik yok",
+      "badge": "Sana özel",
+      "activesBadge": "Bir adım ileri"
+    },
+    "a11y": {
+      "right": "doğru cevap",
+      "wrong": "senin cevabın, doğru değil",
+      "placed": "Dizdiğin sıra: {{steps}}"
+    }
   }
 }

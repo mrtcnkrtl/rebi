@@ -176,8 +176,10 @@ class PrimaryButton extends StatelessWidget {
                 if (trailingIcon != null) ...[const SizedBox(width: 8), Icon(trailingIcon, size: 20, color: fg)],
               ],
             );
-    return Opacity(
-      opacity: 1,
+    // Ekran okuyucu "düğme" desin; kapalıyken de düğme olarak (soluk) okunsun.
+    return Semantics(
+      button: true,
+      enabled: enabled,
       child: Container(
         constraints: BoxConstraints(minHeight: minHeight),
         decoration: BoxDecoration(
@@ -252,19 +254,23 @@ class SecondaryButton extends StatelessWidget {
                 if (trailingIcon != null) ...[const SizedBox(width: 8), Icon(trailingIcon, size: 20, color: textColor)],
               ],
             );
-    return Container(
-      constraints: BoxConstraints(minHeight: minHeight),
-      decoration: BoxDecoration(
-        color: disabled ? Tw.gray50 : Tw.surface,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: borderColor, width: 1.5),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Container(
+        constraints: BoxConstraints(minHeight: minHeight),
+        decoration: BoxDecoration(
+          color: disabled ? Tw.gray50 : Tw.surface,
           borderRadius: BorderRadius.circular(999),
-          onTap: enabled ? onPressed : null,
-          child: Padding(padding: padding, child: Center(widthFactor: 1, child: content)),
+          border: Border.all(color: borderColor, width: 1.5),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: enabled ? onPressed : null,
+            child: Padding(padding: padding, child: Center(widthFactor: 1, child: content)),
+          ),
         ),
       ),
     );

@@ -145,6 +145,9 @@ String routeForReminder(String? reminderId) => switch (reminderId) {
 ///
 /// [snoozes] "30 dk sonra" ile ertelenmiş hatırlatmalardır: soru hâlâ açıksa (hatırlatıcı [today]'de duruyorsa) ertelenen
 /// anda yeniden kurulur, cevaplandıysa düşer. [snoozesOnly] true ise yalnızca onlar kurulur (sunucu gönderirken).
+///
+/// [companions] hatırlatıcı olmayan, yalnızca telefonda kurulan bildirimleri (Rebi'nin yolculuk bildirimleri) ekler; o ana
+/// kadar planlananları görür ki onlarla çakışmasın. Sunucu gönderirken de çağrılır (sunucu bunları bilmez).
 List<PlannedNotification> planNotifications({
   required List<Reminder> today,
   required DateTime now,
@@ -157,6 +160,7 @@ List<PlannedNotification> planNotifications({
   int limit = maxScheduledNotifications,
   List<NotificationSnooze> snoozes = const [],
   bool snoozesOnly = false,
+  List<PlannedNotification> Function(List<PlannedNotification> planned)? companions,
 }) {
   final items = <PlannedNotification>[];
 
@@ -205,6 +209,8 @@ List<PlannedNotification> planNotifications({
       addDay(DateTime(now.year, now.month, now.day + i), daily, onlyFuture: false);
     }
   }
+
+  if (companions != null) items.addAll(companions(List.unmodifiable(items)));
 
   // Aynı anda gelen bildirimler arasında sıra: önce zaman, sonra kimlik (kararlı).
   items.sort((a, b) {

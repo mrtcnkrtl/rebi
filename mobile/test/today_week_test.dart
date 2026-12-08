@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rebi/core/routine_tracking.dart';
 import 'package:rebi/screens/today/today_clock.dart';
 
+import 'package:rebi/ui/components/rebi_cheer.dart';
+
 import 'helpers/app_harness.dart';
 import 'helpers/visual.dart';
 
@@ -91,6 +93,12 @@ void main() {
       await tapText(tester, tr('mobileToday.bar.mark.morning'));
       expect(calls, contains('HapticFeedbackType.heavyImpact'));
       expect(find.text(tr('mobileToday.hero.nextEvening', {'time': '21:00'})), findsOneWidget);
+      // Rebi alttan yükselip kutlar, ~3 sn sonra kendiliğinden iner (dokunmayı engellemez).
+      expect(find.text(tr('mobileJourney.cheer.morning')), findsOneWidget);
+      expect(RebiCheer.visible, isTrue);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text(tr('mobileJourney.cheer.morning')), findsNothing);
+      expect(RebiCheer.visible, isFalse);
     });
 
     testWidgets('açılışta zaten tamamlanmış blok titreşim çaldırmaz', (tester) async {
@@ -101,6 +109,7 @@ void main() {
       };
       await pumpApp(tester, location: '/dashboard', prefs: prefs(acceptedDaysAgo: 30), backend: backend);
       expect(calls, isNot(contains('HapticFeedbackType.heavyImpact')));
+      expect(find.text(tr('mobileJourney.cheer.morning')), findsNothing, reason: 'açılışta kutlama yok');
     });
   });
 
@@ -117,6 +126,8 @@ void main() {
         backend.todayPlan = {...backend.todayPlan, 'week': week(full: {1, 2, 4, 5}, half: {3})};
         await pumpApp(tester, location: '/dashboard', prefs: prefs(acceptedDaysAgo: 30), backend: backend, realFonts: true);
         await tapText(tester, tr('mobileToday.bar.mark.morning'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await shoot(tester, 'bugun-rebi-tepki');
         await tester.pumpAndSettle();
         await shoot(tester, 'bugun-hafta-tamam');
       } finally {

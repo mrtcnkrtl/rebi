@@ -112,6 +112,16 @@ from plus_chat_quota import (
     plus_chat_remaining,
 )
 from chat_quota import reserve_chat_turn
+from journey_sync import (
+    MAX_EVENTS_PER_REQUEST as JOURNEY_MAX_EVENTS,
+    load_content as load_journey_content,
+    ProgressConflict as JourneyProgressConflict,
+    load_progress as load_journey_progress,
+    record_events as record_journey_events,
+    sanitize_events as sanitize_journey_events,
+    save_progress as save_journey_progress,
+    validate_progress as validate_journey_progress,
+)
 from store_subscription import (
     STORE_TIERS,
     revenuecat_configured,
@@ -1625,6 +1635,36 @@ class ReminderSettingsResponse(BaseModel):
     synced: bool = True
 
 
+class JourneyProgressResponse(BaseModel):
+    user_id: str
+    # Kayıt yoksa null; telefon kendi ilerlemesini `base_version: 0` ile ilk kez yazar.
+    progress: Optional[dict] = None
+    version: int = 0
+    synced: bool = True
+
+
+class JourneyProgressUpdateRequest(BaseModel):
+    user_id: str = Field(..., min_length=1)
+    progress: dict
+    base_version: int = Field(0, ge=0)
+
+
+class JourneyEventsRequest(BaseModel):
+    user_id: str = Field(..., min_length=1)
+    events: list = Field(default_factory=list, max_length=JOURNEY_MAX_EVENTS)
+
+
+class JourneyEventsResponse(BaseModel):
+    accepted: int
+    synced: bool = True
+
+
+class JourneyContentResponse(BaseModel):
+    lang: str
+    revision: int
+    content: Optional[dict] = None
+
+
 class UserHistoryDay(BaseModel):
     log_date: str
     tracking: dict
@@ -1839,6 +1879,9 @@ async def root():
             "/me/profile",
             "/me/history",
             "/me/assessment/last",
+            "/me/journey",
+            "/me/journey/events",
+            "/journey/content",
             "/devices/register",
             "/upload_photo",
             "/account/delete",
@@ -2897,6 +2940,101 @@ def me_reminder_settings_update(request: Request, req: ReminderSettingsUpdateReq
         log.error("Hatırlatıcı ayarları kaydedilemedi: %s", type(e).__name__)
         raise HTTPException(status_code=502, detail="Hatırlatıcı ayarları şu an kaydedilemedi.")
     return ReminderSettingsResponse(user_id=req.user_id, settings=settings, synced=True)
+
+
+def _journey_db_error(e: Exception, what: str) -> HTTPException:
+    if _is_missing_table_error(e):
+        # Göç henüz uygulanmadı: telefon ilerlemesini yerelde tutar, sonra yeniden dener.
+        return HTTPException(status_code=503, detail="Yolculuk senkronu henüz hazır değil.")
+    log.error("Yolculuk %s başarısız: %s", what, type(e).__name__)
+    return HTTPException(status_code=502, detail="Yolculuk şu an senkronlanamadı.")
+
+
+@app.get(
+    "/me/journey",
+    response_model=JourneyProgressResponse,
+    tags=["account"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_USER_DATA))],
+)
+def me_journey_get(request: Request, user_id: str = Query(..., min_length=1)):
+    """Cilt yolculuğu ilerlemesi ve sürümü (birleştirme telefonda; bkz. `journey_sync`)."""
+    enforce_supabase_user(request, user_id)
+    supabase = get_supabase()
+    use_db = should_use_supabase_db(supabase, user_id)
+    try:
+        progress, version = load_journey_progress(supabase, user_id, use_db=use_db)
+    except Exception as e:
+        raise _journey_db_error(e, "okuma")
+    return JourneyProgressResponse(user_id=user_id, progress=progress, version=version, synced=use_db)
+
+
+@app.put(
+    "/me/journey",
+    response_model=JourneyProgressResponse,
+    tags=["account"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_USER_DATA))],
+    responses={409: {"description": "Sunucuda daha yeni sürüm var: `progress` ve `version` güncel hâli taşır."}},
+)
+def me_journey_put(request: Request, req: JourneyProgressUpdateRequest):
+    """İlerlemeyi `base_version` sunucudakiyle aynıysa yazar; değilse 409 ile güncel hâli döndürür."""
+    enforce_supabase_user(request, req.user_id)
+    try:
+        progress = validate_journey_progress(req.progress)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    supabase = get_supabase()
+    use_db = should_use_supabase_db(supabase, req.user_id)
+    try:
+        version = save_journey_progress(supabase, req.user_id, progress, req.base_version, use_db=use_db)
+    except JourneyProgressConflict as c:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": "Yolculuk başka bir cihazda güncellendi.",
+                "user_id": req.user_id,
+                "progress": c.progress,
+                "version": c.version,
+                "synced": use_db,
+            },
+        )
+    except Exception as e:
+        raise _journey_db_error(e, "yazma")
+    return JourneyProgressResponse(user_id=req.user_id, progress=progress, version=version, synced=use_db)
+
+
+@app.get(
+    "/journey/content",
+    response_model=JourneyContentResponse,
+    tags=["journey"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_USER_DATA))],
+    responses={404: {"description": "Bu dil için sunucuda içerik yok; uygulama paketlenmiş içerikle sürer."}},
+)
+def journey_content(lang: str = Query(..., pattern="^(tr|en)$"), have: int = Query(0, ge=0)):
+    """Bölüm içeriğinin sunucu kopyası. `have` telefondaki sürümdür: sunucudaki daha yeni değilse `content` boş döner."""
+    content = load_journey_content(lang)
+    if content is None:
+        raise HTTPException(status_code=404, detail="İçerik yok.")
+    revision = content["revision"]
+    return JourneyContentResponse(lang=lang, revision=revision, content=content if revision > have else None)
+
+
+@app.post(
+    "/me/journey/events",
+    response_model=JourneyEventsResponse,
+    tags=["account"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_USER_DATA))],
+)
+def me_journey_events(request: Request, req: JourneyEventsRequest):
+    """Yolculuk analitiği: bilinen adlar ve sabit özellikler; aynı olay kimliği ikinci kez yazılmaz."""
+    enforce_supabase_user(request, req.user_id)
+    rows = sanitize_journey_events(req.events, user_id=req.user_id)
+    supabase = get_supabase()
+    use_db = should_use_supabase_db(supabase, req.user_id)
+    try:
+        accepted = record_journey_events(supabase, req.user_id, rows, use_db=use_db)
+    except Exception as e:
+        raise _journey_db_error(e, "olay yazma")
+    return JourneyEventsResponse(accepted=accepted, synced=use_db)
 
 
 _PUSH_DISPATCH_TOLERANCE_MINUTES = 10
@@ -5238,6 +5376,8 @@ def _delete_user_application_data(supabase, user_id: str) -> None:
         ("device_tokens", "user_id"),
         ("push_sends", "user_id"),
         ("reminder_settings", "user_id"),
+        ("journey_progress", "user_id"),
+        ("journey_events", "user_id"),
         ("chat_history", "user_id"),
         ("daily_events", "user_id"),
         ("daily_logs", "user_id"),

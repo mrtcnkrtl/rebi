@@ -12,7 +12,9 @@ import '../../core/today_plan.dart';
 import '../../state/theme_controller.dart';
 import '../../state/today_actions.dart';
 import '../../ui/brand/glyphs.dart';
+import '../../ui/brand/mascot.dart';
 import '../../ui/brand/palette.dart';
+import '../../ui/components/rebi_cheer.dart';
 import '../../ui/tw.dart';
 import '../../ui/widgets/app_sheet.dart';
 import '../../ui/widgets/common.dart';
@@ -79,12 +81,25 @@ class _RoutineHeroState extends State<RoutineHero> {
     _doneBefore = now;
     _doneBeforeDay = plan.logDate;
     if (before == null) return;
+    String? completed;
     for (final b in routineBlocks) {
       if (now[b] == true && before[b] != true) {
         _justCompleted = b;
+        completed = b;
         Haptics.milestone();
       }
     }
+    if (completed != null) _cheer(completed, bothDone: routineBlocks.every((b) => now[b] == true));
+  }
+
+  /// Rebi alttan yükselip kutlar (çizimden sonra; build içinde kaplama eklenmez). Rutinin tek bloğu varsa "ikisi de" denmez.
+  void _cheer(String block, {required bool bothDone}) {
+    final both = bothDone && widget.morning.isNotEmpty && widget.evening.isNotEmpty;
+    final key = both ? 'mobileJourney.cheer.both' : 'mobileJourney.cheer.$block';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      RebiCheer.show(context, text: I18n.instance.t(key), mood: both ? MascotMood.celebrate : MascotMood.cheer);
+    });
   }
 
   Future<void> _guard(Future<void> Function() job) async {

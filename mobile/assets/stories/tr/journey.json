@@ -1,0 +1,1426 @@
+{
+  "schema": 1,
+  "units": [
+    {
+      "id": "know-your-skin",
+      "title": "Cildini tanı",
+      "subtitle": "Temizlik, bariyer ve güneş: her şeyin temeli",
+      "chapters": [
+        {
+          "id": "hello",
+          "title": "Merhaba, ben Rebi",
+          "summary": "Tanışalım ve cildini birlikte dinleyelim.",
+          "icon": "hand",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "mood": "wave",
+              "text": "Merhaba! Ben Rebi. Cildinle ilgili her şeyi birlikte, küçük adımlarla öğreneceğiz."
+            },
+            {
+              "type": "say",
+              "mood": "talk",
+              "text": "Her bölüm yaklaşık iki dakika sürer. Sonunda sana gerçek hayatta deneyebileceğin minik bir görev vereceğim."
+            },
+            {
+              "type": "ask",
+              "key": "skin_feel",
+              "text": "Önce seni tanıyayım: yüzünü yıkadıktan yarım saat sonra cildin nasıl hissettiriyor?",
+              "options": [
+                {
+                  "id": "tight",
+                  "text": "Gergin, kuru",
+                  "reply": "Gerginlik çoğu zaman nem bariyerinin desteğe ihtiyacı olduğunu söyler. Bunu birlikte çalışacağız."
+                },
+                {
+                  "id": "oily",
+                  "text": "Parlak, yağlı",
+                  "reply": "Yağlanma çoğu zaman cildin kendini korumaya çalışmasıdır; sert temizlik bunu artırabilir."
+                },
+                {
+                  "id": "mixed",
+                  "text": "T bölgem yağlı, yanaklarım kuru",
+                  "reply": "Karma cilt çok yaygın. Bölgelere göre küçük ayarlar işe yarar."
+                },
+                {
+                  "id": "calm",
+                  "text": "Rahat, dengeli",
+                  "reply": "Harika bir başlangıç! Hedefimiz bu dengeyi korumak."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Bilmen gereken",
+              "text": "Buradaki bilgiler geneldir, teşhis yerine geçmez. Kızarıklık, yanma ya da döküntü sürerse bir dermatoloğa görün."
+            },
+            {
+              "type": "choice",
+              "text": "Küçük bir ısınma: cilt, vücudumuzun en büyük organı mıdır?",
+              "options": [
+                {
+                  "id": "yes",
+                  "text": "Evet",
+                  "correct": true,
+                  "reply": "Evet! Yetişkinde yaklaşık 2 metrekare. Ona iyi bakmaya değer."
+                },
+                {
+                  "id": "no",
+                  "text": "Hayır",
+                  "reply": "Aslında öyle: yetişkinde yaklaşık 2 metrekareyle en büyük organımız."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "evening_routine",
+              "trigger": "evening_done",
+              "title": "Bu akşamın görevi",
+              "text": "Bu akşam rutinini tamamla ve “Yaptım”a dokun. Küçük ama düzenli adımlar en büyük farkı yaratır."
+            }
+          ]
+        },
+        {
+          "id": "cleanse",
+          "title": "Temizliğin dengesi",
+          "summary": "Ne az ne çok: cildi yormadan temizlemek.",
+          "icon": "droplets",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Temizlik rutinin temelidir; ama fazlası da azı kadar sorun."
+            },
+            {
+              "type": "choice",
+              "text": "Yüzü yıkarken en uygun su hangisi?",
+              "options": [
+                {
+                  "id": "hot",
+                  "text": "Sıcak",
+                  "reply": "Sıcak su cildin doğal yağlarını hızla alır ve gerginlik yapabilir."
+                },
+                {
+                  "id": "lukewarm",
+                  "text": "Ilık",
+                  "correct": true,
+                  "reply": "Ilık su kiri alır, bariyeri yormaz."
+                },
+                {
+                  "id": "cold",
+                  "text": "Buz gibi",
+                  "reply": "Soğuk su ferahlatır ama yağlı kalıntıyı iyi çözmez. Ilık en dengelisi."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "clock",
+              "title": "Günde iki kez yeter",
+              "text": "Sabah ve akşam birer temizlik çoğu cilt için yeterlidir. Daha sık yıkamak bariyeri zayıflatabilir."
+            },
+            {
+              "type": "choice",
+              "text": "Temizledikten sonra cildin “gıcırdıyorsa” bu ne demek?",
+              "options": [
+                {
+                  "id": "clean",
+                  "text": "Tam temizlendi",
+                  "reply": "Aslında gıcırtı, koruyucu yağların fazla alındığını gösterir."
+                },
+                {
+                  "id": "stripped",
+                  "text": "Fazla arındırıldı",
+                  "correct": true,
+                  "reply": "Evet. Temizlikten sonra cilt rahat hissetmeli, gergin değil."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "mood": "think",
+              "text": "Akşam güneş kremi ya da makyaj kullandıysan çift temizlik işe yarar: önce yağ bazlı, sonra su bazlı bir temizleyici."
+            },
+            {
+              "type": "quest",
+              "quest": "lukewarm_wash",
+              "title": "Bugünün görevi",
+              "text": "Bu akşam yüzünü ılık suyla, en fazla 60 saniye nazikçe yıka ve havluyla ovmadan, bastırarak kurula."
+            }
+          ]
+        },
+        {
+          "id": "barrier",
+          "title": "Nem bariyeri",
+          "summary": "Cildinin koruyucu duvarını tanı.",
+          "icon": "shield",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Cildinin en dış katmanını bir tuğla duvar gibi düşün: hücreler tuğla, aradaki yağlar harç."
+            },
+            {
+              "type": "tip",
+              "icon": "layers",
+              "title": "Harcın adı",
+              "text": "Bu harcın önemli bir kısmı seramidler, kolesterol ve yağ asitleridir. Eksildiklerinde nem kaçar, tahriş kolaylaşır."
+            },
+            {
+              "type": "choice",
+              "text": "Hangisi bariyerin zorlandığının işareti olabilir?",
+              "options": [
+                {
+                  "id": "glow",
+                  "text": "Dolgun, aydınlık görünüm",
+                  "reply": "Bu genelde iyi bir işarettir."
+                },
+                {
+                  "id": "sting",
+                  "text": "Nemlendiricide bile batma, yanma",
+                  "correct": true,
+                  "reply": "Her üründe batma, bariyerin dinlenmeye ihtiyacı olduğunu gösterebilir."
+                },
+                {
+                  "id": "pores",
+                  "text": "Gözeneklerin görünmesi",
+                  "reply": "Gözenekler normaldir; tek başına bariyer işareti değildir."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "mood": "concerned",
+              "text": "Bariyer zorlandığında yeni aktif eklemek yerine sadeleşmek en iyisi: nazik temizleyici, nemlendirici, güneş koruyucu."
+            },
+            {
+              "type": "choice",
+              "text": "Nemlendirici ne zaman en iyi çalışır?",
+              "options": [
+                {
+                  "id": "damp",
+                  "text": "Cilt hafif nemliyken",
+                  "correct": true,
+                  "reply": "Evet! Yıkadıktan sonraki ilk dakikalarda nemi içeride tutmaya yardımcı olur."
+                },
+                {
+                  "id": "dry",
+                  "text": "Cilt kuruduktan saatler sonra",
+                  "reply": "Geç kalınca nemin bir kısmı çoktan buharlaşmış olur. İdeali hafif nemliyken."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "damp_moisturize",
+              "title": "Bugünün görevi",
+              "text": "Bu akşam yüzünü yıkadıktan sonraki 3 dakika içinde nemlendiricini sür."
+            }
+          ]
+        },
+        {
+          "id": "sun",
+          "title": "Güneş her gün",
+          "summary": "Bulutlu günler de sayılır.",
+          "icon": "sun",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "mood": "happy",
+              "text": "Şimdi en sevdiğim konu: güneş koruyucu. Cilt yaşlanmasının en büyük dış etkenlerinden biri güneş."
+            },
+            {
+              "type": "choice",
+              "text": "Bulutlu bir günde güneş koruyucu gerekir mi?",
+              "options": [
+                {
+                  "id": "no",
+                  "text": "Gerek yok",
+                  "reply": "UV ışınlarının önemli bir kısmı bulutları geçer. Bulutlu günler de sayılır."
+                },
+                {
+                  "id": "yes",
+                  "text": "Evet, gerekir",
+                  "correct": true,
+                  "reply": "Kesinlikle. UV ışınlarının büyük kısmı bulutlardan geçer."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "ruler",
+              "title": "Ne kadar?",
+              "text": "Yüz ve boyun için yaklaşık iki parmak boyu. Az sürmek korumayı belirgin şekilde düşürür."
+            },
+            {
+              "type": "choice",
+              "text": "Dışarıdaysan ne sıklıkla yenilemelisin?",
+              "options": [
+                {
+                  "id": "once",
+                  "text": "Sabah bir kez yeter",
+                  "reply": "Terleme, silme ve güneşle koruma azalır. Dışarıdaysan yaklaşık iki saatte bir yenile."
+                },
+                {
+                  "id": "two_hours",
+                  "text": "Yaklaşık iki saatte bir",
+                  "correct": true,
+                  "reply": "Yüzdükten ya da çok terledikten sonra da yenile."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "mood": "happy",
+              "text": "Bugün ekranındaki hava kartı UV'yi senin için izliyor. UV yükseldiğinde orada göreceksin."
+            },
+            {
+              "type": "quest",
+              "quest": "spf_today",
+              "trigger": "morning_done",
+              "after": 1,
+              "title": "Yarının görevi",
+              "text": "Yarın sabah evden çıkmadan güneş koruyucunu iki parmak kuralıyla sür."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build-routine",
+      "title": "Rutinini kur",
+      "subtitle": "Sıra, sabır ve güvenli başlangıçlar",
+      "chapters": [
+        {
+          "id": "layers",
+          "title": "Katman sırası",
+          "summary": "İnceden kalına: ürünler hangi sırayla?",
+          "icon": "layers",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Ürünleri hangi sırayla sürdüğün, ne kadar iyi çalıştıklarını etkiler. Genel kural: inceden kalına."
+            },
+            {
+              "type": "order",
+              "text": "Sabah rutinini doğru sıraya diz:",
+              "steps": [
+                "Temizleyici",
+                "Serum",
+                "Nemlendirici",
+                "Güneş koruyucu"
+              ],
+              "explain": "Önce temizle, sonra inceden kalına sür; güneş koruyucu her zaman en sonda, en üstte."
+            },
+            {
+              "type": "tip",
+              "icon": "clock",
+              "title": "Bekleme süresi",
+              "text": "Çoğu üründe uzun beklemeye gerek yok; bir sonrakine geçmeden öncekinin emilmesi yeterli."
+            },
+            {
+              "type": "choice",
+              "text": "Hangisi akşam rutininde gerekmez?",
+              "options": [
+                {
+                  "id": "spf",
+                  "text": "Güneş koruyucu",
+                  "correct": true,
+                  "reply": "Akşam güneş koruyucuya gerek yok; onun yerine onarıcı nemlendirici öne çıkar."
+                },
+                {
+                  "id": "moist",
+                  "text": "Nemlendirici",
+                  "reply": "Nemlendirici akşamın da yıldızı. Akşam gerekmeyen, güneş koruyucu."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "routine_order",
+              "trigger": "morning_done",
+              "after": 1,
+              "title": "Yarının görevi",
+              "text": "Yarın sabah rutinini bu sırayla uygula: temizleyici, serum, nemlendirici, güneş koruyucu."
+            }
+          ]
+        },
+        {
+          "id": "patch",
+          "title": "Yeni ürüne güvenli başla",
+          "summary": "Yama testi ve tek tek eklemek.",
+          "icon": "flask",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "mood": "happy",
+              "text": "Yeni bir ürün heyecanlıdır! Ama onu cildine tanıtmanın güvenli bir yolu var: yama testi."
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Yama testi",
+              "text": "Ürünü birkaç gün boyunca kulak arkası ya da çene altı gibi küçük bir alana sür. Kızarıklık ya da kaşıntı olmazsa yüze geç."
+            },
+            {
+              "type": "choice",
+              "text": "Aynı hafta üç yeni ürüne başlamak neden iyi fikir değil?",
+              "options": [
+                {
+                  "id": "fast",
+                  "text": "Sonuç çok hızlı gelir",
+                  "reply": "Sonuç hızlanmaz; ama tepki olursa hangi üründen olduğunu bilemezsin."
+                },
+                {
+                  "id": "unknown",
+                  "text": "Tepki olursa sebebi anlaşılmaz",
+                  "correct": true,
+                  "reply": "Tam olarak! Her yeni ürün arasında bir-iki hafta bırak."
+                }
+              ]
+            },
+            {
+              "type": "ask",
+              "key": "new_product",
+              "text": "Şu an rutinine yeni eklediğin bir ürün var mı?",
+              "options": [
+                {
+                  "id": "yes",
+                  "text": "Evet, yeni başladım",
+                  "reply": "İlk haftalarda cildini izle; batma ya da kızarıklık olursa ara ver."
+                },
+                {
+                  "id": "no",
+                  "text": "Hayır, rutinim oturmuş",
+                  "reply": "Harika, istikrar cildin en sevdiği şey."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "patch_test",
+              "title": "Sıradaki görev",
+              "text": "Bir sonraki yeni ürününü yüzüne sürmeden önce yama testi yap."
+            }
+          ]
+        },
+        {
+          "id": "night",
+          "title": "Gece onarımı",
+          "summary": "Akşam rutini neden önemli?",
+          "icon": "moon",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "mood": "sleepy",
+              "text": "Gece cildin toparlanma saatidir. Akşam rutini bu yüzden biraz daha besleyici olabilir."
+            },
+            {
+              "type": "choice",
+              "text": "Akşam rutininin en önemli ilk adımı hangisi?",
+              "options": [
+                {
+                  "id": "cleanse",
+                  "text": "Günün kirini, güneş koruyucuyu ve makyajı temizlemek",
+                  "correct": true,
+                  "reply": "Evet! Temiz bir zemin, sonraki ürünlerin işini kolaylaştırır."
+                },
+                {
+                  "id": "skip",
+                  "text": "Yorgunsan temizliği atlamak",
+                  "reply": "Yorgun akşamlarda bile kısa bir temizlik, hiç yapmamaktan çok daha iyi."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "moon",
+              "title": "Uyku ve cilt",
+              "text": "Düzenli uyku cildin toparlanmasını destekler. Yastık kılıfını sık değiştirmek de küçük ama etkili bir alışkanlık."
+            },
+            {
+              "type": "say",
+              "mood": "happy",
+              "text": "Retinol gibi güçlü aktifler genelde akşam kullanılır. Onları bir sonraki ünitede konuşacağız."
+            },
+            {
+              "type": "quest",
+              "quest": "pillowcase",
+              "title": "Bu haftanın görevi",
+              "text": "Bu hafta yastık kılıfını değiştir."
+            }
+          ]
+        },
+        {
+          "id": "consistency",
+          "title": "Sabır ve istikrar",
+          "summary": "Mucize yok, düzen var.",
+          "icon": "calendar",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Bu ünitenin son sırrı: cilt bakımında mucize yok, istikrar var."
+            },
+            {
+              "type": "choice",
+              "text": "Yeni bir rutinin etkisini görmek genelde ne kadar sürer?",
+              "options": [
+                {
+                  "id": "days",
+                  "text": "Birkaç gün",
+                  "reply": "Nemlendirmenin etkisi hızlı hissedilir ama gerçek değişim daha uzun sürer."
+                },
+                {
+                  "id": "weeks",
+                  "text": "Birkaç hafta, çoğu zaman 4–12 hafta",
+                  "correct": true,
+                  "reply": "Cildin yenilenme döngüsü haftalar sürer; sabır kazandırır."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "camera",
+              "title": "Cilt günlüğü",
+              "text": "Haftada bir fotoğraf, değişimi görmeni kolaylaştırır. Rebi'deki cilt günlüğü tam bunun için."
+            },
+            {
+              "type": "say",
+              "mood": "celebrate",
+              "text": "İlk iki üniteyi bitirdin! Seninle gurur duyuyorum. Yeni bölümler yolda."
+            },
+            {
+              "type": "quest",
+              "quest": "journal_photo",
+              "trigger": "journal_photo",
+              "title": "Bu haftanın görevi",
+              "text": "Bu hafta cilt günlüğüne ilk fotoğrafını ekle."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "actives",
+      "kind": "actives",
+      "title": "Aktifleri tanı",
+      "subtitle": "C vitamini, niasinamid, retinoid ve asitler: ne işe yarar, nasıl başlanır",
+      "chapters": [
+        {
+          "id": "vitamin-c",
+          "title": "C vitamini",
+          "summary": "Sabahın antioksidanı: güneş kreminin yanında.",
+          "icon": "citrus",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "C vitamini bir antioksidan: güneşin ve kirliliğin oluşturduğu serbest radikallere karşı cildi destekler.",
+              "mood": "talk"
+            },
+            {
+              "type": "choice",
+              "text": "C vitamini serumu için en uygun zaman hangisi?",
+              "options": [
+                {
+                  "id": "morning",
+                  "text": "Sabah, güneş kreminden önce",
+                  "reply": "Evet. Gün içindeki güneşe karşı güneş kreminin yanında ek destek olur.",
+                  "correct": true
+                },
+                {
+                  "id": "night",
+                  "text": "Yalnızca gece",
+                  "reply": "Gece de kullanılabilir ama asıl avantajı gündüz, güneş kreminin yanında."
+                },
+                {
+                  "id": "instead",
+                  "text": "Güneş kremi yerine",
+                  "reply": "Hayır, C vitamini güneş kreminin yerini tutmaz; ikisi birlikte çalışır."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "sun",
+              "title": "Işıktan ve havadan koru",
+              "text": "C vitamini havayla ve ışıkla bozulabilir. Kapağını sıkı kapat, serin yerde sakla; rengi koyu turuncuya döndüyse etkisi azalmış olabilir."
+            },
+            {
+              "type": "choice",
+              "text": "Sürünce hafif bir karıncalanma oldu. Ne yapmalısın?",
+              "options": [
+                {
+                  "id": "watch",
+                  "text": "Birkaç dakikada geçiyorsa izle; yanma, kızarıklık sürerse bırak",
+                  "reply": "Doğru. Kısa süren hafif his olabilir; süren yanma ya da kızarıklık cildin “dur” demesidir.",
+                  "correct": true
+                },
+                {
+                  "id": "more",
+                  "text": "Daha çok sürerim, etkisi artsın",
+                  "reply": "Fazlası etkiyi artırmaz, tahrişi artırabilir."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "text": "Rutininde güneş kremi yoksa önce onu yerleştirelim: C vitamini onunla anlamlı.",
+              "mood": "think"
+            },
+            {
+              "type": "quest",
+              "quest": "vitc_morning",
+              "title": "Yarının görevi",
+              "text": "Yarın sabah, kullanıyorsan C vitamini serumunu güneş kreminden önce sür ve sabah rutinini işaretle.",
+              "trigger": "morning_done",
+              "after": 1
+            }
+          ]
+        },
+        {
+          "id": "niacinamide",
+          "title": "Niasinamid",
+          "summary": "Bariyer, yağ dengesi ve kızarıklık için uyumlu bir yardımcı.",
+          "icon": "droplet",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Niasinamid, B3 vitamininin bir formu. Çoğu cilt tarafından iyi tolere edilir."
+            },
+            {
+              "type": "choice",
+              "text": "Niasinamid en çok neyle bilinir?",
+              "options": [
+                {
+                  "id": "barrier",
+                  "text": "Bariyeri desteklemek, yağ ve kızarıklığı dengelemek",
+                  "reply": "Evet. Bariyeri güçlendirmeye yardım eder; yağlanma ve kızarıklıkta da destek olabilir.",
+                  "correct": true
+                },
+                {
+                  "id": "peel",
+                  "text": "Cildi soymak",
+                  "reply": "Hayır, niasinamid bir asit gibi soymaz; daha nazik çalışır."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "text": "Yağlanmaya eğilimli olduğunu söylemiştin; niasinamid bu yüzden iyi bir aday olabilir.",
+              "mood": "happy",
+              "when": {
+                "key": "skin_feel",
+                "in": [
+                  "oily",
+                  "mixed"
+                ]
+              }
+            },
+            {
+              "type": "say",
+              "text": "Gerginlik yaşadığını söylemiştin; niasinamid bariyeri destekleyen nemlendiricilerde sık bulunur.",
+              "mood": "happy",
+              "when": {
+                "key": "skin_feel",
+                "in": [
+                  "tight"
+                ]
+              }
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Yüksek oran şart değil",
+              "text": "Çoğu üründe %2–5 arası oranlar yeterlidir. Çok yüksek oranlar bazı ciltlerde kızarıklık yapabilir."
+            },
+            {
+              "type": "quest",
+              "quest": "niacinamide_check",
+              "title": "Bu haftanın görevi",
+              "text": "Rafındaki ürünlerin içerik listesine bak: “niacinamide” yazanı var mı? Bulunca “Yaptım” de."
+            }
+          ]
+        },
+        {
+          "id": "retinoid",
+          "title": "Retinoid",
+          "summary": "Gecenin güçlü aktifi: yavaş başla, sabırlı ol.",
+          "icon": "moon",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Retinoidler (retinol ve benzerleri) cildin yenilenmesini destekler; ince çizgi, leke ve sivilce bakımında kullanılır."
+            },
+            {
+              "type": "choice",
+              "text": "Retinoide yeni başlayan biri nasıl kullanmalı?",
+              "options": [
+                {
+                  "id": "slow",
+                  "text": "Haftada 2–3 gece, nohut kadar",
+                  "reply": "Evet. Cilt alıştıkça sıklık yavaş yavaş artırılır.",
+                  "correct": true
+                },
+                {
+                  "id": "daily",
+                  "text": "Her gece bol miktarda",
+                  "reply": "Bu genellikle kuruluk ve soyulmayla sonuçlanır. Az ve seyrek başlamak daha güvenli."
+                },
+                {
+                  "id": "morning",
+                  "text": "Sabah, güneşten önce",
+                  "reply": "Retinoidler gece kullanılır; bazıları ışıkta bozulur ve cildi güneşe duyarlı yapabilir."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Hamilelik ve emzirme",
+              "text": "Hamileysen, hamilelik planlıyorsan ya da emziriyorsan retinoid kullanmadan önce doktoruna danış."
+            },
+            {
+              "type": "say",
+              "text": "İlk haftalarda hafif kuruluk ve pullanma olabilir; nemlendirici bu dönemi kolaylaştırır. Ertesi sabah güneş kremi şart.",
+              "mood": "think"
+            },
+            {
+              "type": "choice",
+              "text": "Retinoid gecesinde aynı akşam güçlü bir asit peeling de yapmak iyi fikir mi?",
+              "options": [
+                {
+                  "id": "no",
+                  "text": "Hayır, başlangıçta farklı gecelere ayırırım",
+                  "reply": "Doğru. İkisi birden tahrişi artırabilir; farklı geceler daha güvenli.",
+                  "correct": true
+                },
+                {
+                  "id": "yes",
+                  "text": "Evet, etkisi katlanır",
+                  "reply": "Etki katlanmaz ama tahriş katlanabilir. Başlangıçta ayrı gecelere koy."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "retinoid_slow",
+              "title": "Bu haftanın görevi",
+              "text": "Retinoid kullanıyorsan bu hafta en fazla 2–3 gece, nohut kadar sür; diğer geceler yalnızca nemlendir."
+            }
+          ]
+        },
+        {
+          "id": "acids",
+          "title": "Asitler: AHA ve BHA",
+          "summary": "Nazik eksfoliasyon: ne zaman, ne sıklıkla.",
+          "icon": "sparkles",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Kimyasal eksfoliyanlar ölü hücreleri nazikçe gevşetir; fiziksel peelinglere göre çoğu zaman daha kontrollüdür."
+            },
+            {
+              "type": "choice",
+              "text": "Gözenek içindeki yağa da ulaşabilen hangisi?",
+              "options": [
+                {
+                  "id": "bha",
+                  "text": "BHA (salisilik asit)",
+                  "reply": "Evet. BHA yağda çözünür, bu yüzden gözenek ve siyah noktalar için sık seçilir.",
+                  "correct": true
+                },
+                {
+                  "id": "aha",
+                  "text": "AHA (glikolik, laktik asit)",
+                  "reply": "AHA’lar suda çözünür ve daha çok yüzeyde çalışır: pürüzlülük ve donukluk için."
+                }
+              ]
+            },
+            {
+              "type": "choice",
+              "text": "Asitle yeni tanışan biri için başlangıç sıklığı?",
+              "options": [
+                {
+                  "id": "weekly",
+                  "text": "Haftada 1–2 kez",
+                  "reply": "Doğru. Cilt rahatsa yavaş yavaş artırılır.",
+                  "correct": true
+                },
+                {
+                  "id": "twice-daily",
+                  "text": "Günde iki kez",
+                  "reply": "Bu çoğu cilt için fazla; bariyer yıpranabilir."
+                }
+              ]
+            },
+            {
+              "type": "order",
+              "text": "Yeni bir aktifi rutine eklemenin sırasını diz.",
+              "steps": [
+                "Yama testi yap",
+                "Haftada 1–2 kez başla",
+                "İki hafta cildini gözle",
+                "Rahatsa sıklığı artır"
+              ],
+              "explain": "Yavaş başlamak, sorunu erken ve küçükken yakalamanı sağlar."
+            },
+            {
+              "type": "tip",
+              "icon": "sun",
+              "title": "Asit = güneş kremi",
+              "text": "AHA’lar cildi güneşe daha duyarlı yapabilir. Kullandığın dönemde her sabah güneş kremi sür."
+            },
+            {
+              "type": "quest",
+              "quest": "acid_schedule",
+              "title": "Bu haftanın görevi",
+              "text": "Asit ya da retinoid kullanıyorsan haftalık takvimini yaz: hangi gece hangisi, hangi gece yalnızca nemlendirici."
+            }
+          ]
+        }
+      ],
+      "requires": "build-routine",
+      "icon": "flask"
+    },
+    {
+      "id": "acne-path",
+      "kind": "track",
+      "title": "Sivilceyle barış",
+      "subtitle": "Nasıl oluşur, nazik rutin, alışkanlıklar ve ne zaman doktora",
+      "chapters": [
+        {
+          "id": "acne-basics",
+          "title": "Sivilce nasıl oluşur",
+          "summary": "Dört etken ve bir altın kural: sıkma.",
+          "icon": "microscope",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Sivilce dört şeyin buluşmasıdır: fazla yağ, tıkanan gözenek, bakteri ve iltihap.",
+              "mood": "talk"
+            },
+            {
+              "type": "say",
+              "text": "Yağlanmaya eğilimli olduğunu söylemiştin; bu yüzden gözeneklerin tıkanmasını önlemek senin için ayrıca önemli.",
+              "mood": "think",
+              "when": {
+                "key": "skin_feel",
+                "in": [
+                  "oily",
+                  "mixed"
+                ]
+              }
+            },
+            {
+              "type": "choice",
+              "text": "Sivilceyi sıkmak neden önerilmez?",
+              "options": [
+                {
+                  "id": "scar",
+                  "text": "İltihabı derine itip iz ve leke bırakabilir",
+                  "reply": "Evet. Sıkmak çoğu zaman süreyi uzatır ve geride leke bırakır.",
+                  "correct": true
+                },
+                {
+                  "id": "fine",
+                  "text": "Hızlı iyileştirir",
+                  "reply": "Genellikle tersi olur: iltihap derine iner, iz kalma ihtimali artar."
+                }
+              ]
+            },
+            {
+              "type": "choice",
+              "text": "Sivilcen varsa nemlendiriciyi bırakmalı mısın?",
+              "options": [
+                {
+                  "id": "keep",
+                  "text": "Hayır, gözenek tıkamayan bir nemlendiriciyle devam",
+                  "reply": "Doğru. Kuruyan cilt daha çok tahriş olur; hafif, “non-comedogenic” bir nemlendirici iyi gelir.",
+                  "correct": true
+                },
+                {
+                  "id": "stop",
+                  "text": "Evet, yağı artırır",
+                  "reply": "Nemsizlik cildi yağlanmaya daha çok iter. Hafif bir nemlendirici seç."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Bilmen gereken",
+              "text": "Bu bilgiler geneldir, teşhis yerine geçmez. Ağrılı, derin şişlikler ya da iz bırakan sivilceler için dermatoloğa görün."
+            },
+            {
+              "type": "quest",
+              "quest": "hands_off",
+              "title": "Bugünün görevi",
+              "text": "Bugün yüzüne ellerinle dokunmamaya ve hiçbir sivilceyi sıkmamaya çalış."
+            }
+          ]
+        },
+        {
+          "id": "acne-routine",
+          "title": "Sivilceye nazik rutin",
+          "summary": "Az ama düzenli: sert ürünler yerine sabır.",
+          "icon": "layers",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Sivilcede en sık hata: cildi kurutup “temizledim” sanmak. Sert ürünler bariyeri bozar, iyileşmeyi yavaşlatır."
+            },
+            {
+              "type": "choice",
+              "text": "Sivilceye yönelik içerikler hangisi olabilir?",
+              "options": [
+                {
+                  "id": "known",
+                  "text": "Salisilik asit, benzoil peroksit, azelaik asit",
+                  "reply": "Evet, bunlar sık kullanılır. Daha güçlü tedaviler için dermatolog değerlendirmesi gerekir.",
+                  "correct": true
+                },
+                {
+                  "id": "diy",
+                  "text": "Diş macunu ve limon",
+                  "reply": "Bunlar cildi tahriş eder ve leke bırakabilir. Evde karışımlardan uzak dur."
+                }
+              ]
+            },
+            {
+              "type": "choice",
+              "text": "Yeni bir sivilce ürününün etkisini görmek ne kadar sürer?",
+              "options": [
+                {
+                  "id": "weeks",
+                  "text": "Yaklaşık 6–8 hafta, bazen daha uzun",
+                  "reply": "Doğru. Birkaç günde vazgeçmek, işe yarayacak ürünü erken bırakmak demek.",
+                  "correct": true
+                },
+                {
+                  "id": "days",
+                  "text": "2–3 gün",
+                  "reply": "Cildin yenilenmesi haftalar sürer; sabır en önemli içerik."
+                }
+              ]
+            },
+            {
+              "type": "order",
+              "text": "Akşam rutini: sırayı diz.",
+              "steps": [
+                "Nazik temizleyici",
+                "Sivilce için aktif (ör. salisilik asit)",
+                "Hafif nemlendirici"
+              ],
+              "explain": "Temiz cilde aktif, en son nem: aktifin tahrişini nemlendirici yumuşatır."
+            },
+            {
+              "type": "quest",
+              "quest": "acne_evening",
+              "title": "Bu akşamın görevi",
+              "text": "Bu akşam rutinini nazik bir temizleyici ve hafif bir nemlendiriciyle tamamla, sonra işaretle.",
+              "trigger": "evening_done"
+            }
+          ]
+        },
+        {
+          "id": "acne-habits",
+          "title": "Alışkanlıklar ve doktor eşiği",
+          "summary": "Telefon, yastık, eller ve “artık doktor” işaretleri.",
+          "icon": "smartphone",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Küçük alışkanlıklar fark yaratır: yüze değen her yüzey kir ve yağ taşıyabilir."
+            },
+            {
+              "type": "choice",
+              "text": "Bunlardan hangisi yanaktaki sivilceleri artırabilir?",
+              "options": [
+                {
+                  "id": "phone",
+                  "text": "Kirli telefon ekranı",
+                  "reply": "Evet. Ekranı düzenli silmek basit ama etkili bir adım.",
+                  "correct": true
+                },
+                {
+                  "id": "water",
+                  "text": "Su içmek",
+                  "reply": "Su içmek sorun değil; ekran, yastık kılıfı ve eller daha olası suçlular."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Ne zaman dermatolog?",
+              "text": "Ağrılı ve derin şişlikler, iz bırakan sivilceler ya da 2–3 ay düzenli bakıma rağmen düzelmeyen durumlarda bir dermatoloğa görün."
+            },
+            {
+              "type": "ask",
+              "key": "acne_when",
+              "text": "Sivilcelerin en çok ne zaman artıyor?",
+              "options": [
+                {
+                  "id": "cycle",
+                  "text": "Adet döneminde",
+                  "reply": "Hormonlar etkili olabilir. Takvimini bilmek, o günlerde rutinini sade tutmana yardım eder."
+                },
+                {
+                  "id": "stress",
+                  "text": "Stresli günlerde",
+                  "reply": "Stres de tetikleyebilir. Uyku ve düzenli rutin bu dönemlerde iki iyi dost."
+                },
+                {
+                  "id": "random",
+                  "text": "Belli bir zamanı yok",
+                  "reply": "Cilt günlüğüne fotoğraf eklemek, zamanla bir düzen görmeni sağlayabilir."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "text": "Cilt günlüğü bu dönemleri yakalamak için iyi bir araç.",
+              "mood": "happy",
+              "when": {
+                "key": "acne_when",
+                "in": [
+                  "cycle",
+                  "random"
+                ]
+              }
+            },
+            {
+              "type": "quest",
+              "quest": "phone_clean",
+              "title": "Bugünün görevi",
+              "text": "Telefon ekranını sil ve bu hafta yastık kılıfını değiştirmeyi takvimine ekle."
+            }
+          ]
+        }
+      ],
+      "focus": [
+        "acne"
+      ],
+      "requires": "know-your-skin",
+      "icon": "target"
+    },
+    {
+      "id": "spots-path",
+      "kind": "track",
+      "title": "Lekelere ışık tut",
+      "subtitle": "Lekenin nedeni, güneşle ilişkisi ve sabırlı bakım",
+      "chapters": [
+        {
+          "id": "spots-why",
+          "title": "Leke neden olur",
+          "summary": "Melanin, güneş, sivilce izi ve hormonlar.",
+          "icon": "search",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Leke, cildin renk pigmenti melaninin bir bölgede fazla üretilmesidir. Cilt bunu çoğu zaman korunmak için yapar."
+            },
+            {
+              "type": "ask",
+              "key": "spot_kind",
+              "text": "Seninkiler daha çok hangisine benziyor?",
+              "options": [
+                {
+                  "id": "after_acne",
+                  "text": "Sivilce sonrası kalan izler",
+                  "reply": "Buna iltihap sonrası leke denir; zamanla açılır, güneşten korumak süreci hızlandırır."
+                },
+                {
+                  "id": "sun",
+                  "text": "Güneş gören yerlerde küçük lekeler",
+                  "reply": "Güneş lekeleri yılların birikimidir; en güçlü önlem günlük güneş koruması."
+                },
+                {
+                  "id": "patches",
+                  "text": "Yanak ve alında geniş, simetrik alanlar",
+                  "reply": "Bu tür lekelerde hormonlar ve ışık rol oynayabilir; dermatoloğa göstermek iyi olur."
+                },
+                {
+                  "id": "unsure",
+                  "text": "Emin değilim",
+                  "reply": "Sorun değil. Cilt günlüğüne fotoğraf eklemek değişimi izlemeni kolaylaştırır."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "text": "Sivilce izleri için en iyi önlem yenilerini önlemek: sivilce yolu da işine yarayabilir.",
+              "mood": "think",
+              "when": {
+                "key": "spot_kind",
+                "in": [
+                  "after_acne"
+                ]
+              }
+            },
+            {
+              "type": "choice",
+              "text": "Lekeyi en çok hangisi koyulaştırır?",
+              "options": [
+                {
+                  "id": "sun",
+                  "text": "Korumasız güneş",
+                  "reply": "Evet. Güneş, bakımla açtığın lekeyi birkaç günde geri koyulaştırabilir.",
+                  "correct": true
+                },
+                {
+                  "id": "water",
+                  "text": "Su içmemek",
+                  "reply": "Su önemli ama lekenin bir numaralı etkeni güneş."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Değişen ben ya da leke",
+              "text": "Şekli, rengi ya da boyutu değişen, kanayan veya yeni çıkan bir ben ya da lekeyi bir dermatoloğa göster."
+            },
+            {
+              "type": "quest",
+              "quest": "spots_photo",
+              "title": "Bu haftanın görevi",
+              "text": "Lekelerini izlemek için cilt günlüğüne gün ışığında bir fotoğraf ekle.",
+              "trigger": "journal_photo"
+            }
+          ]
+        },
+        {
+          "id": "spots-sun",
+          "title": "Leke ve güneş",
+          "summary": "Lekenin en büyük dostu da düşmanı da güneş.",
+          "icon": "sun",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Lekeye karşı en güçlü ürün, aslında her sabah sürdüğün güneş kremi."
+            },
+            {
+              "type": "choice",
+              "text": "Lekeye eğilimli cilt için güneş kremi nasıl olmalı?",
+              "options": [
+                {
+                  "id": "broad",
+                  "text": "Geniş spektrumlu, SPF 30 ve üstü",
+                  "reply": "Doğru. UVA ve UVB’ye karşı koruma, lekenin koyulaşmasını önlemeye yardım eder.",
+                  "correct": true
+                },
+                {
+                  "id": "low",
+                  "text": "SPF 15 yeter",
+                  "reply": "Lekeye eğilimli ciltte SPF 30 ve üstü önerilir."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "palette",
+              "title": "Renkli güneş kremleri",
+              "text": "Bazı lekeler görünür ışıktan da etkilenir. Demir oksit içeren renkli güneş kremleri bu ışığa karşı ek koruma sağlayabilir."
+            },
+            {
+              "type": "choice",
+              "text": "Bulutlu bir günde güneş kremi gerekir mi?",
+              "options": [
+                {
+                  "id": "yes",
+                  "text": "Evet, UV bulutları geçer",
+                  "reply": "Evet. UV ışınlarının önemli bir kısmı bulutu geçer.",
+                  "correct": true
+                },
+                {
+                  "id": "no",
+                  "text": "Hayır",
+                  "reply": "Bulut UV’yi tamamen engellemez; leke için her gün koruma önemli."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "spf_reapply",
+              "title": "Bugünün görevi",
+              "text": "Bugün dışarıdaysan güneş kremini öğleden sonra bir kez daha tazele."
+            }
+          ]
+        },
+        {
+          "id": "spots-care",
+          "title": "Lekeye sabırlı bakım",
+          "summary": "Hangi içerikler, ne kadar sürede?",
+          "icon": "hourglass",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Lekeler yavaş oluşur, yavaş açılır. Doğru içerik ve güneş korumasıyla çoğu zaman haftalar içinde fark görülür."
+            },
+            {
+              "type": "choice",
+              "text": "Lekeye yönelik bakımda sık kullanılan içerikler hangileri?",
+              "options": [
+                {
+                  "id": "known",
+                  "text": "C vitamini, niasinamid, azelaik asit, retinoid",
+                  "reply": "Evet. Hangisinin sana uygun olduğu cildine ve rutinine bağlı.",
+                  "correct": true
+                },
+                {
+                  "id": "lemon",
+                  "text": "Limon suyu ve karbonat",
+                  "reply": "Bunlar cildi tahriş eder; tahriş de yeni leke demek olabilir."
+                }
+              ]
+            },
+            {
+              "type": "choice",
+              "text": "Leke bakımında sonuç görmek ne kadar sürer?",
+              "options": [
+                {
+                  "id": "months",
+                  "text": "Yaklaşık 8–12 hafta",
+                  "reply": "Doğru. Düzenli kullanım ve her gün güneş koruması şart.",
+                  "correct": true
+                },
+                {
+                  "id": "week",
+                  "text": "Bir hafta",
+                  "reply": "Bir haftada fark beklemek hayal kırıklığı yaratır; süreci aylarla düşün."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Tek seferde bir yenilik",
+              "text": "Birden çok yeni ürünü aynı anda başlatırsan, tahriş olursa hangisinden olduğunu bilemezsin."
+            },
+            {
+              "type": "quest",
+              "quest": "spots_routine",
+              "title": "Yarının görevi",
+              "text": "Yarın sabah rutinini güneş kremiyle bitir ve işaretle.",
+              "trigger": "morning_done",
+              "after": 1
+            }
+          ]
+        }
+      ],
+      "focus": [
+        "spots"
+      ],
+      "requires": "know-your-skin",
+      "icon": "sun"
+    },
+    {
+      "id": "calm-path",
+      "kind": "track",
+      "title": "Hassas cildi sakinleştir",
+      "subtitle": "Tetikleyiciler, sade rutin ve bariyer onarımı",
+      "chapters": [
+        {
+          "id": "calm-signs",
+          "title": "Hassas cildin dili",
+          "summary": "Batma, kızarıklık ve en sık tetikleyiciler.",
+          "icon": "feather",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Hassas cilt ürünlere, sıcağa ya da rüzgâra çabuk tepki verir: batma, yanma, kızarıklık."
+            },
+            {
+              "type": "choice",
+              "text": "Bunlardan hangisi hassas ciltte sık tetikleyicidir?",
+              "options": [
+                {
+                  "id": "fragrance",
+                  "text": "Parfüm ve yoğun esans",
+                  "reply": "Evet. Parfümsüz ürünler hassas ciltte genellikle daha rahattır.",
+                  "correct": true
+                },
+                {
+                  "id": "water",
+                  "text": "Ilık su",
+                  "reply": "Ilık su dosttur; sıcak su ve sert ovalama sorun çıkarır."
+                }
+              ]
+            },
+            {
+              "type": "say",
+              "text": "Gerginlik hissettiğini söylemiştin; bu, bariyerin desteğe ihtiyacı olduğunun işareti olabilir.",
+              "mood": "concerned",
+              "when": {
+                "key": "skin_feel",
+                "in": [
+                  "tight"
+                ]
+              }
+            },
+            {
+              "type": "choice",
+              "text": "Cildin hassasken peeling yapmak iyi fikir mi?",
+              "options": [
+                {
+                  "id": "pause",
+                  "text": "Hayır, önce sakinleşmesini beklerim",
+                  "reply": "Doğru. Bariyer toparlanmadan eksfoliyasyon tahrişi artırır.",
+                  "correct": true
+                },
+                {
+                  "id": "scrub",
+                  "text": "Evet, ölü deriyi atmak iyi gelir",
+                  "reply": "Hassas dönemde peeling bariyeri daha da yorar; önce onarım."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "info",
+              "title": "Bilmen gereken",
+              "text": "Yüzde kalıcı kızarıklık, belirgin damarlar ya da sivilceye benzeyen kabarıklıklar başka bir durumun işareti olabilir; bir dermatoloğa görün."
+            },
+            {
+              "type": "quest",
+              "quest": "fragrance_check",
+              "title": "Bu haftanın görevi",
+              "text": "Yüzüne sürdüğün ürünlerin içeriğinde “parfum” ya da “fragrance” var mı bak."
+            }
+          ]
+        },
+        {
+          "id": "calm-simplify",
+          "title": "Sadeleştir",
+          "summary": "Az ürün, az risk: üç adımlık rutin.",
+          "icon": "leaf",
+          "minutes": 2,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Hassas ciltte en etkili hamle çoğu zaman bir şey eklemek değil, çıkarmaktır."
+            },
+            {
+              "type": "order",
+              "text": "Hassas cilt için temel sabah rutinini diz.",
+              "steps": [
+                "Nazik temizleme (ya da yalnızca su)",
+                "Parfümsüz nemlendirici",
+                "Güneş kremi"
+              ],
+              "explain": "Üç adım yeter. Cilt sakinleşince yenileri tek tek eklenir."
+            },
+            {
+              "type": "choice",
+              "text": "Hassas ciltte bazen daha iyi tolere edilen güneş kremi türü?",
+              "options": [
+                {
+                  "id": "mineral",
+                  "text": "Mineral filtreli (çinko oksit, titanyum dioksit)",
+                  "reply": "Evet. Mineral filtreler bazı hassas ciltlerde daha rahat olabilir.",
+                  "correct": true
+                },
+                {
+                  "id": "none",
+                  "text": "Hiç sürmemek",
+                  "reply": "Güneş hassasiyeti ve kızarıklığı artırabilir; koruma şart."
+                }
+              ]
+            },
+            {
+              "type": "quest",
+              "quest": "one_product",
+              "title": "Bu haftanın görevi",
+              "text": "Bu hafta rutinine yeni ürün ekleme; cildin sade rutinle nasıl hissettiğini gözle."
+            }
+          ]
+        },
+        {
+          "id": "calm-barrier",
+          "title": "Bariyeri onar",
+          "summary": "Seramid, gliserin, pantenol: cildin onarım ekibi.",
+          "icon": "shield",
+          "minutes": 3,
+          "beats": [
+            {
+              "type": "say",
+              "text": "Bariyer, tuğla (hücreler) ve harçtan (yağlar) oluşan bir duvar gibidir. Harç eksilince cilt su kaybeder ve tepki verir."
+            },
+            {
+              "type": "choice",
+              "text": "Bariyeri destekleyen içerikler hangileri?",
+              "options": [
+                {
+                  "id": "repair",
+                  "text": "Seramid, gliserin, pantenol",
+                  "reply": "Evet. Bu içerikler harcı tamamlar ve nemi tutar.",
+                  "correct": true
+                },
+                {
+                  "id": "alcohol",
+                  "text": "Yoğun alkol ve mentol",
+                  "reply": "Bunlar ferahlık verir ama hassas cildi daha da yorar."
+                }
+              ]
+            },
+            {
+              "type": "choice",
+              "text": "Yeni bir ürünü hassas ciltte denemeden önce ne yaparsın?",
+              "options": [
+                {
+                  "id": "patch",
+                  "text": "Birkaç gün kulak arkası ya da çene altında denerim",
+                  "reply": "Doğru. Yama testi sorunu küçük bir alanda yakalar.",
+                  "correct": true
+                },
+                {
+                  "id": "full",
+                  "text": "Doğrudan tüm yüze sürerim",
+                  "reply": "Tepki olursa tüm yüz etkilenir. Önce küçük bir alan."
+                }
+              ]
+            },
+            {
+              "type": "tip",
+              "icon": "droplets",
+              "title": "Nemi hapset",
+              "text": "Yüzünü yıkadıktan sonra, cilt hâlâ hafif nemliyken nemlendiriciyi sür."
+            },
+            {
+              "type": "quest",
+              "quest": "calm_evening",
+              "title": "Bu akşamın görevi",
+              "text": "Bu akşam yüzünü ılık suyla yıka, nemli cilde nemlendiricini sür ve rutinini işaretle.",
+              "trigger": "evening_done"
+            }
+          ]
+        }
+      ],
+      "focus": [
+        "calm"
+      ],
+      "requires": "know-your-skin",
+      "icon": "feather"
+    }
+  ],
+  "revision": 1
+}
