@@ -518,6 +518,7 @@ class _ClockRow extends StatelessWidget {
       button: true,
       label: '$label $value',
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),

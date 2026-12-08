@@ -90,6 +90,7 @@ class AuthTextAction extends StatelessWidget {
       enabled: !dim,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -265,6 +266,7 @@ class GoogleButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      onTap: enabled ? onPressed : null,
       child: AnimatedOpacity(
         opacity: enabled || loading ? 1 : .42,
         duration: const Duration(milliseconds: 200),
@@ -380,6 +382,7 @@ class AppleButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
+      onTap: enabled ? onPressed : null,
       child: AnimatedOpacity(
         opacity: enabled || loading ? 1 : .42,
         duration: const Duration(milliseconds: 200),

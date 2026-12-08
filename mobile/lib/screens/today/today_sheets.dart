@@ -503,6 +503,7 @@ class _WaterButton extends StatelessWidget {
       button: true,
       label: '+$ml ml, $caption',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: primary ? Tw.blue600 : Tw.blue50,
         // İkincil düğmenin zemini koyu temada sayfaya çok yakın; ince kenar onu seçilir kılar.

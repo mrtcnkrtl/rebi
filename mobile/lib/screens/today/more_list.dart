@@ -100,6 +100,7 @@ class _MoreTile extends StatelessWidget {
       button: true,
       label: subtitle == null ? title : '$title. $subtitle',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: tint,
         borderRadius: BorderRadius.circular(22),

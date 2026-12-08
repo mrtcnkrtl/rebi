@@ -53,6 +53,7 @@ class MenuRow extends StatelessWidget {
       button: true,
       label: hint == null || hint!.isEmpty ? title : '$title. $hint',
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(

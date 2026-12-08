@@ -287,6 +287,7 @@ class _PlaceChip extends StatelessWidget {
       button: true,
       label: i18n.t('mobileWeatherPlace.change', {'place': label}, 'Hava için yer: {{place}}. Değiştirmek için dokun'),
       excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         onTap: onTap,
         scale: .95,
@@ -328,6 +329,7 @@ class _WeatherMissing extends StatelessWidget {
     Widget pill(String label, IconData icon, VoidCallback onTap) => Semantics(
           button: true,
           excludeSemantics: true,
+          onTap: onTap,
           label: label,
           child: Pressable(
             onTap: onTap,
@@ -392,6 +394,7 @@ class _WeatherMissing extends StatelessWidget {
                   Semantics(
                     button: true,
                     excludeSemantics: true,
+                    onTap: onPlace,
                     label: i18n.t('mobileWeatherPlace.pick', const {}, 'Yer seç'),
                     child: Pressable(
                       onTap: onPlace,

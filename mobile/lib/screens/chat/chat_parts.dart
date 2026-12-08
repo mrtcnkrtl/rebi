@@ -176,6 +176,7 @@ class _BackCircle extends StatelessWidget {
       label: I18n.instance.t('mobileNav.back'),
       button: true,
       excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         onTap: onTap,
         scale: .92,

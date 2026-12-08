@@ -91,6 +91,7 @@ class _LegalConsentFieldsState extends State<LegalConsentFields> {
       expanded: _optionalOpen,
       label: label,
       excludeSemantics: true,
+      onTap: () => setState(() => _optionalOpen = !_optionalOpen),
       child: InkWell(
         onTap: () => setState(() => _optionalOpen = !_optionalOpen),
         borderRadius: BorderRadius.circular(10),

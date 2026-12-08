@@ -211,6 +211,7 @@ Widget _period(FlowHost h) {
         button: true,
         label: empty ? _t(h, 'period.pick') : date,
         excludeSemantics: true,
+        onTap: h.pickDate,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -897,6 +898,7 @@ class _ToleranceRow extends StatelessWidget {
       button: true,
       label: '$name, $state',
       excludeSemantics: true,
+      onTap: () => _showToleranceSheet(host, family),
       child: InkWell(
         key: Key('tol-$family'),
         borderRadius: BorderRadius.circular(20),
@@ -1067,6 +1069,7 @@ class _LocationRow extends StatelessWidget {
       button: !set,
       label: set ? title : '$title. $hint',
       excludeSemantics: true,
+      onTap: set || host.locating ? null : host.locate,
       child: Material(
         color: Colors.transparent,
         child: InkWell(

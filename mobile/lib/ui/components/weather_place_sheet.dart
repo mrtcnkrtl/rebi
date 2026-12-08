@@ -238,6 +238,7 @@ class _WeatherPlaceBodyState extends State<WeatherPlaceBody> {
                 button: true,
                 label: p.label,
                 excludeSemantics: true,
+                onTap: _c.busy ? null : () => _choose(p),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: _c.busy ? null : () => _choose(p),
