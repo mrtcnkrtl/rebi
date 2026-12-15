@@ -44,7 +44,8 @@ void main() {
 
       await ask(tester, 'Niasinamid ne işe yarar?');
       expect(find.text(tr('mobileChat.error.server')), findsOneWidget);
-      expect(find.text('(503)'), findsOneWidget);
+      expect(find.text(tr('mobileChat.sorryTitle')), findsOneWidget);
+      expect(find.text('(503)'), findsNothing, reason: 'durum kodu kullanıcıya gösterilmez');
       expect(find.textContaining('Şu an yanıt alınamadı'), findsNothing, reason: 'eski davranış: hata asistan mesajı olarak yazılırdı');
       expect(find.text('Niasinamid ne işe yarar?'), findsOneWidget, reason: 'kullanıcının mesajı yerinde');
       final stored = LocalStore.instance.getJson('rebi-chat-history_$testUserId') as List;
@@ -80,7 +81,7 @@ void main() {
       await pumpApp(tester, location: '/dashboard/chat', backend: backend);
       await ask(tester, 'Merhaba');
       expect(find.text(tr('mobileChat.error.auth')), findsOneWidget);
-      expect(find.text('(401)'), findsOneWidget);
+      expect(find.text('(401)'), findsNothing, reason: 'durum kodu kullanıcıya gösterilmez');
     });
 
     testWidgets('başka bir mesaj yazmak hata kartını kaldırır', (tester) async {
