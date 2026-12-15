@@ -1,23 +1,68 @@
 import { API_URL } from "./supabase";
 
-/** Vitrin listesi / detay. Auth gerekmez. */
+let statusPromise = null;
+
+/** Satış durumu: `{ open, marketplace }`. Sayfa ömrü boyunca bir kez sorulur. */
+export function fetchStoreStatus() {
+  if (!statusPromise) {
+    statusPromise = fetch(`${API_URL}/store/status`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data) => ({ open: Boolean(data.open), marketplace: Boolean(data.marketplace) }))
+      .catch(() => {
+        statusPromise = null;
+        return { open: false, marketplace: false };
+      });
+  }
+  return statusPromise;
+}
+
+/**
+ * Pazaryeri ürününü vitrinin beklediği biçime çevirir. Fiyat ve stok “öne çıkan teklif”ten (buybox) gelir;
+ * sepet slug tutar, ödeme anında bu teklifin kimliği kullanılır.
+ */
+export function fromMarketplaceProduct(product, extra = {}) {
+  if (!product) return null;
+  const offer = extra.buybox_winner || product.buybox_winner || null;
+  const stock = offer ? Number(offer.available_stock || 0) : 0;
+  const cargo = Boolean(offer?.cargo_eligible);
+  return {
+    ...product,
+    price_minor: offer ? offer.price_minor : null,
+    compare_at_minor: offer?.compare_at_minor ?? null,
+    currency: offer?.currency || "TRY",
+    offer_id: offer?.offer_id || null,
+    seller_name: offer?.merchant_name || "",
+    in_stock: stock > 0 && cargo,
+    purchasable: Boolean(offer) && stock > 0 && cargo,
+    status: offer && stock > 0 ? "active" : "out_of_stock",
+  };
+}
+
+/** Vitrin listesi / detay. Auth gerekmez. Pazaryeri açıksa ürünler ve fiyatlar oradan gelir. */
 export async function fetchStoreProducts(params = {}) {
+  const { marketplace } = await fetchStoreStatus();
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v != null && v !== "") q.set(k, String(v));
   }
   const qs = q.toString();
-  const res = await fetch(`${API_URL}/store/products${qs ? `?${qs}` : ""}`);
+  const base = marketplace ? "/marketplace/products" : "/store/products";
+  const res = await fetch(`${API_URL}${base}${qs ? `?${qs}` : ""}`);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "store_list_failed");
-  return data;
+  if (!res.ok) throw new Error(data.detail?.message || data.detail || "store_list_failed");
+  if (!marketplace) return data;
+  const products = (Array.isArray(data.products) ? data.products : []).map((p) => fromMarketplaceProduct(p));
+  return { open: true, marketplace: true, products };
 }
 
 export async function fetchStoreProduct(slug) {
-  const res = await fetch(`${API_URL}/store/products/${encodeURIComponent(slug)}`);
+  const { marketplace } = await fetchStoreStatus();
+  const base = marketplace ? "/marketplace/products" : "/store/products";
+  const res = await fetch(`${API_URL}${base}/${encodeURIComponent(slug)}`);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "store_detail_failed");
-  return data;
+  if (!res.ok) throw new Error(data.detail?.message || data.detail || "store_detail_failed");
+  if (!marketplace) return data;
+  return { open: true, marketplace: true, product: fromMarketplaceProduct(data.product, data) };
 }
 
 export function productLabel(product, lang = "tr") {

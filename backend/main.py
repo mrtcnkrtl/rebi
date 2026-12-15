@@ -1987,8 +1987,11 @@ class StoreCheckoutRequest(BaseModel):
     dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
 )
 def store_status():
-    """Ödeme bağdaştırıcısı kayıtlı mı? Vitrin her zaman açık; satış bu bayrağa bağlıdır."""
-    return {"open": store_open()}
+    """Satış açık mı? Pazaryeri açıksa (`marketplace`) vitrin ve ödeme pazaryeri uçlarından yürür."""
+    from marketplace.config import marketplace_enabled
+
+    marketplace = marketplace_enabled()
+    return {"open": store_open() or marketplace, "marketplace": marketplace}
 
 
 @app.get(

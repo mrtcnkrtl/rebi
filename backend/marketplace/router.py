@@ -120,6 +120,58 @@ def _enforce_merchant_member(request: Request, merchant_id: str) -> str:
 # ── Alıcı Uçları (/marketplace/*) ────────────────────────────────────────────
 
 
+# Alıcıya gösterilmeyen ticari iç alanlar (satıcı komisyonu, stopaj, satıcıya ödenecek tutar, parti no).
+_INTERNAL_SUB_FIELDS = frozenset(
+    {
+        "commission_total_minor",
+        "commission_vat_minor",
+        "withholding_tax_minor",
+        "merchant_net_payout_minor",
+        "delivery_fee_merchant_minor",
+        "group_key",
+    }
+)
+_INTERNAL_ITEM_FIELDS = frozenset(
+    {
+        "commission_rate_bps",
+        "commission_minor",
+        "commission_net_minor",
+        "commission_vat_minor",
+        "withholding_tax_minor",
+        "sub_merchant_payout_minor",
+        "merchant_delivery_share_minor",
+        "provider_payment_transaction_id",
+        "batch_lot_no",
+    }
+)
+_INTERNAL_ORDER_FIELDS = frozenset(
+    {"buyer_email", "idempotency_key", "sales_contract_snapshot", "payment_mismatch", "provider_payment_id", "provider_payment_ref"}
+)
+
+
+def _buyer_item(item: dict) -> dict:
+    out = {k: v for k, v in item.items() if k not in _INTERNAL_ITEM_FIELDS}
+    snap = out.get("product_snapshot")
+    if isinstance(snap, dict):
+        out["product_snapshot"] = {k: v for k, v in snap.items() if k not in _INTERNAL_ITEM_FIELDS}
+    return out
+
+
+def _buyer_sub_order(sub) -> dict:
+    data = sub if isinstance(sub, dict) else (sub.model_dump() if hasattr(sub, "model_dump") else dict(vars(sub)))
+    out = {k: v for k, v in data.items() if k not in _INTERNAL_SUB_FIELDS and k != "financials"}
+    if isinstance(out.get("items"), list):
+        out["items"] = [_buyer_item(i) if isinstance(i, dict) else i for i in out["items"]]
+    return out
+
+
+def _buyer_order(order: dict) -> dict:
+    out = {k: v for k, v in order.items() if k not in _INTERNAL_ORDER_FIELDS}
+    if isinstance(out.get("sub_orders"), list):
+        out["sub_orders"] = [_buyer_sub_order(s) for s in out["sub_orders"]]
+    return out
+
+
 def _buyer_is_plus(request: Request) -> bool:
     """Plus ücretsiz teslimatı istemcinin beyanına değil, imzalı oturumdaki abonelik bilgisine dayanır."""
     from store_subscription import active_store_tier
@@ -207,7 +259,10 @@ def marketplace_routine_basket(req: RoutineBasketRequest):
 )
 def marketplace_quote(request: Request, req: MarketplaceQuoteRequest):
     req = req.model_copy(update={"is_rebi_plus": _buyer_is_plus(request)})
-    return _handle(lambda: _service().quote_cart(req))
+    quote = _handle(lambda: _service().quote_cart(req))
+    if isinstance(quote, dict) and isinstance(quote.get("sub_orders"), list):
+        quote = {**quote, "sub_orders": [_buyer_sub_order(s) for s in quote["sub_orders"]]}
+    return quote
 
 
 @router.post(
@@ -221,7 +276,12 @@ def marketplace_checkout(request: Request, req: MarketplaceCheckoutRequest):
     payload = decode_supabase_jwt_payload(request) or {}
     req = req.model_copy(update={"is_rebi_plus": _buyer_is_plus(request)})
     email = str(payload.get("email") or "").strip()
-    return _handle(lambda: _service().checkout(req, buyer_ip=ip, buyer_email=email))
+    out = _handle(lambda: _service().checkout(req, buyer_ip=ip, buyer_email=email))
+    return {
+        **out,
+        "order": _buyer_order(out.get("order") or {}),
+        "sub_orders": [_buyer_sub_order(s) for s in out.get("sub_orders") or []],
+    }
 
 
 @router.get(
@@ -233,15 +293,15 @@ def marketplace_list_orders(request: Request, user_id: str = Query(..., min_leng
     enforce_supabase_user(request, user_id)
     repo = _repo()
     orders = repo.list_orders_for_user(user_id)
-    return {
-        "orders": [
-            {
-                **o,
-                "sub_orders": repo.list_sub_orders(order_id=o["id"]),
-            }
-            for o in orders
-        ]
-    }
+    out = []
+    for o in orders:
+        subs = repo.list_sub_orders(order_id=o["id"])
+        for sub in subs:
+            sub["items"] = repo.list_sub_order_items(sub["id"])
+            sub["cargo"] = repo.get_cargo_shipment(sub["id"])
+        out.append(_buyer_order({**o, "sub_orders": subs}))
+    out.sort(key=lambda o: str(o.get("created_at") or ""), reverse=True)
+    return {"orders": out}
 
 
 @router.post(
@@ -530,6 +590,20 @@ def webhook_iyzico_callback(raw_body: bytes = Depends(_read_raw_body)):
     return _order_return_redirect(out.get("order"), str(out.get("payment_status") or "pending"))
 
 
+@router.get("/marketplace/dev/mock-pay", tags=["webhooks"], include_in_schema=False)
+def marketplace_dev_mock_pay(token: str = Query(..., min_length=4, max_length=200)):
+    """Yalnız geliştirme: sahte ödeme sayfası. Canlıda (sahte ödeme kapalı) 404."""
+    from marketplace.config import mock_payments_allowed
+
+    if not mock_payments_allowed() or getattr(_service().payment_provider, "name", "") != "mock":
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        out = _service().reconcile_checkout(token)
+    except MarketplaceError:
+        return _order_return_redirect(None, "unknown")
+    return _order_return_redirect(out.get("order"), str(out.get("payment_status") or "pending"))
+
+
 @router.post(
     "/webhooks/marketplace/iyzico",
     tags=["webhooks"],
@@ -560,8 +634,7 @@ def marketplace_order_detail(request: Request, order_id: str, user_id: str = Que
     for sub in subs:
         sub["items"] = repo.list_sub_order_items(sub["id"])
         sub["cargo"] = repo.get_cargo_shipment(sub["id"])
-    order.pop("buyer_email", None)
-    return {"order": {**order, "sub_orders": subs}}
+    return {"order": _buyer_order({**order, "sub_orders": subs})}
 
 
 @router.post("/webhooks/marketplace/cargo", tags=["webhooks"])

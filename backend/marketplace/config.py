@@ -40,9 +40,15 @@ def is_allowed_return_url(url: object) -> bool:
         port = parts.port
     except ValueError:
         return False
-    if parts.scheme != "https" or parts.username or parts.password or port not in (None, 443):
+    if parts.username or parts.password:
         return False
-    return (parts.hostname or "").lower() in allowed_return_hosts()
+    host = (parts.hostname or "").lower()
+    # Yerel geliştirme (yalnız güvensiz yetkilendirme açıkken): http://localhost:5173 gibi dönüşler.
+    if mock_payments_allowed() and parts.scheme in ("http", "https") and host in ("localhost", "127.0.0.1"):
+        return True
+    if parts.scheme != "https" or port not in (None, 443):
+        return False
+    return host in allowed_return_hosts()
 
 
 def mock_payments_allowed() -> bool:

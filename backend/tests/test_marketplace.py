@@ -130,6 +130,13 @@ def _onboard_3p_local_merchant(client: TestClient, *, slug: str = "kadikoy-dermo
     return merchant, branch
 
 
+def _payment_token(order_id: str) -> str:
+    """Ödeme anahtarı alıcı yanıtında yok (iç alan); sağlayıcının göndereceği değer depodan okunur."""
+    from marketplace.repository import get_marketplace_repo
+
+    return get_marketplace_repo().get_order(order_id)["provider_payment_id"]
+
+
 def _sign_and_send_payment_webhook(client: TestClient, provider_payment_id: str, event_id: str, status: str = "paid"):
     payload = json.dumps(
         {
@@ -445,7 +452,7 @@ def test_e2e_split_order_courier_pin_cargo_escrow_and_verified_review(client):
     assert ch2.status_code in (400, 409)
 
     # İmzalı ödeme webhook'u (+ tekrar gelen webhook idempotent olmalı)
-    pay_id = ch1_data["order"]["provider_payment_id"]
+    pay_id = _payment_token(ch1_data["order"]["id"])
     wh1 = _sign_and_send_payment_webhook(client, pay_id, "evt-pay-001", "paid")
     assert wh1.status_code == 200 and wh1.json()["processed"] is True
     wh_dup = _sign_and_send_payment_webhook(client, pay_id, "evt-pay-001", "paid")
@@ -650,7 +657,7 @@ def test_partial_merchant_rejection_reverses_ledger_and_restores_stock(client):
         headers=_auth_header("buyer-partial"),
     ).json()
 
-    _sign_and_send_payment_webhook(client, ch["order"]["provider_payment_id"], "evt-partial-001", "paid")
+    _sign_and_send_payment_webhook(client, _payment_token(ch["order"]["id"]), "evt-partial-001", "paid")
 
     # 3P satıcı reddederse sadece kendi alt siparişi iptal edilir; stopaj & komisyon sıfırlanır, stok 3'e döner!
     sub_3p = next(s for s in ch["sub_orders"] if s["merchant_id"] == merchant["id"])
@@ -709,7 +716,7 @@ def test_6502_hygiene_seal_rule_and_counterfeit_auto_freeze(client):
         },
         headers=_auth_header("buyer-dispute"),
     ).json()
-    _sign_and_send_payment_webhook(client, ch["order"]["provider_payment_id"], "evt-disp-001", "paid")
+    _sign_and_send_payment_webhook(client, _payment_token(ch["order"]["id"]), "evt-disp-001", "paid")
     sub_id = ch["sub_orders"][0]["id"]
     client.post(
         f"/merchant/{merchant['id']}/sub-orders/{sub_id}/decision",

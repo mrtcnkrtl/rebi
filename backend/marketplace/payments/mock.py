@@ -52,8 +52,13 @@ class MockMarketplacePaymentProvider:
     ) -> CheckoutSessionResult:
         payment_id = f"mock_pay_{uuid.uuid4().hex[:16]}"
         tx_map = {item.item_id: f"mock_tx_{uuid.uuid4().hex[:12]}" for item in basket_items}
-        sep = "&" if "?" in return_url else "?"
-        checkout_url = f"{return_url}{sep}mock_payment_id={payment_id}&order_no={order_no}"
+        api_base = os.getenv("MARKETPLACE_PUBLIC_API_URL", "").strip().rstrip("/")
+        if api_base:
+            # Geliştirmede iyzico sayfası yerine: ödeme anında "tamamlandı" sayılır, gerçek dönüş akışı işler.
+            checkout_url = f"{api_base}/marketplace/dev/mock-pay?token={payment_id}"
+        else:
+            sep = "&" if "?" in return_url else "?"
+            checkout_url = f"{return_url}{sep}mock_payment_id={payment_id}&order_no={order_no}"
         _SESSIONS[payment_id] = (order_no, int(grand_total_minor), currency or "TRY", dict(tx_map))
         return CheckoutSessionResult(
             provider=self.name,

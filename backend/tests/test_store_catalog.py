@@ -101,10 +101,16 @@ def test_quote_marks_coming_soon_unavailable():
     assert slug in quote["unavailable"]
 
 
-def test_store_api_list_detail_status_and_checkout_closed(client):
+def test_store_api_list_detail_status_and_checkout_closed(client, monkeypatch):
+    monkeypatch.setenv("MARKETPLACE_ENABLED", "0")
     assert store_open() is False
     st = client.get("/store/status")
-    assert st.status_code == 200 and st.json()["open"] is False
+    assert st.status_code == 200 and st.json() == {"open": False, "marketplace": False}
+
+
+def test_store_status_reports_marketplace_sales(client, monkeypatch):
+    monkeypatch.setenv("MARKETPLACE_ENABLED", "1")
+    assert client.get("/store/status").json() == {"open": True, "marketplace": True}
 
     listing = client.get("/store/products")
     assert listing.status_code == 200

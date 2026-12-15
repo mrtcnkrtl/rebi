@@ -322,6 +322,9 @@ function CartDrawer({ open, onClose, cart, catalog, lang, t }) {
     .filter((row) => row.product);
 
   const priced = rows.every((r) => formatPrice(r.product, lang));
+  // Pazaryeri açıkken ürünlerin satılabilir teklifi olur; yoksa (eski vitrin) ödeme kapalı kalır.
+  const canCheckout = rows.length > 0 && rows.every((r) => r.product.purchasable && r.product.offer_id);
+  const sellable = (catalog || []).some((p) => p.offer_id);
   let totalMinor = 0;
   if (priced) {
     for (const r of rows) totalMinor += (r.product.price_minor || 0) * r.quantity;
@@ -405,10 +408,27 @@ function CartDrawer({ open, onClose, cart, catalog, lang, t }) {
                 : t("store.priceSoon")}
             </span>
           </div>
-          <button type="button" disabled className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-gray-200 text-sm font-bold text-gray-500">
-            {t("store.checkoutDisabled")}
-          </button>
-          <p className="mt-2 text-center text-xs text-ink-soft">{t("store.salesClosed")}</p>
+          {canCheckout ? (
+            <Link
+              to="/magaza/odeme"
+              onClick={onClose}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-ink text-sm font-bold text-paper shadow-[0_5px_0_#062b27] transition hover:-translate-y-0.5"
+            >
+              {t("shop.toCheckout")}
+            </Link>
+          ) : (
+            <button type="button" disabled className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-gray-200 text-sm font-bold text-gray-500">
+              {sellable ? t("shop.toCheckout") : t("store.checkoutDisabled")}
+            </button>
+          )}
+          <p className="mt-2 text-center text-xs text-ink-soft">
+            {sellable ? (canCheckout ? t("shop.checkoutHint") : rows.length ? t("shop.cartHasUnavailable") : "") : t("store.salesClosed")}
+          </p>
+          {sellable ? (
+            <Link to="/magaza/siparislerim" onClick={onClose} className="mt-3 block text-center text-xs font-semibold text-teal-800 underline underline-offset-2">
+              {t("shop.myOrders")}
+            </Link>
+          ) : null}
           {rows.length > 0 ? (
             <button type="button" onClick={() => cart.clear()} className="mt-3 w-full text-center text-xs font-semibold text-ink-soft underline underline-offset-2">
               {t("store.clearCart")}
@@ -452,9 +472,11 @@ function ShelfProduct({ product, lang, t, strength, onAdd, cartRef }) {
         aria-label={productLabel(product, lang)}
       >
         <span className="store-shelf-slot__shadow" aria-hidden="true" />
-        <span className="absolute right-1 top-1 z-10 scale-90">
-          <ComingSoonBadge t={t} />
-        </span>
+        {product.purchasable ? null : (
+          <span className="absolute right-1 top-1 z-10 scale-90">
+            <ComingSoonBadge t={t} />
+          </span>
+        )}
         <span className="scene-3d block">
           <span className="scene-3d__tilt">
             <span
@@ -540,9 +562,11 @@ function ProductCard({ product, lang, t, strength, onAdd, cartRef }) {
     >
       <div className="h-1.5 w-full" style={{ background: tint.bar }} aria-hidden="true" />
       <Link to={`/magaza/${product.slug}`} className="relative flex items-center justify-center px-4 pb-3 pt-6" style={{ background: tint.cardBg }}>
-        <span className="absolute right-3 top-3">
-          <ComingSoonBadge t={t} />
-        </span>
+        {product.purchasable ? null : (
+          <span className="absolute right-3 top-3">
+            <ComingSoonBadge t={t} />
+          </span>
+        )}
         <span className="scene-3d block">
           <span className="scene-3d__tilt">
             <span
@@ -672,6 +696,7 @@ function StoreList() {
     };
   }, []);
 
+  const selling = products.some((p) => p.offer_id);
   const userId = user ? user.id : null;
   const routine = useMemo(() => {
     if (!userId) return [];
@@ -730,8 +755,10 @@ function StoreList() {
           <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">{t("store.eyebrow")}</p>
-              <h1 className="mt-2 font-display text-4xl font-medium tracking-tight sm:text-5xl">{t("store.title")}</h1>
-              <p className="mt-3 text-base leading-relaxed text-ink-soft">{t("store.subtitle")}</p>
+              <h1 className="mt-2 font-display text-4xl font-medium tracking-tight sm:text-5xl">
+                {selling ? t("shop.heroTitle") : t("store.title")}
+              </h1>
+              <p className="mt-3 text-base leading-relaxed text-ink-soft">{selling ? t("shop.heroSubtitle") : t("store.subtitle")}</p>
             </div>
             <span className="scene-3d block shrink-0 self-start md:self-auto">
               <span className="scene-3d__tilt">
@@ -986,7 +1013,7 @@ function StoreDetail() {
           </Link>
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <ComingSoonBadge t={t} />
+            {product.purchasable ? null : <ComingSoonBadge t={t} />}
             {(product.concerns || []).map((c) => (
               <ConcernBadge key={c} id={c} t={t} />
             ))}

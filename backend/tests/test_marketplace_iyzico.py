@@ -157,7 +157,14 @@ def _checkout(client, *, key="idem-iyz-0001", user=BUYER, extra=None):  # noqa: 
     }
     res = client.post("/marketplace/checkout", json=body, headers=_auth_header(user))
     assert res.status_code == 200, res.text
-    return res.json()
+    data = res.json()
+    # Ödeme anahtarı alıcıya gösterilmez; testte iyzico'nun geri POST edeceği değeri depodan alırız.
+    assert "provider_payment_id" not in data["order"]
+    from marketplace.repository import get_marketplace_repo
+
+    token = get_marketplace_repo().get_order(data["order"]["id"])["provider_payment_id"]
+    data["order"] = {**data["order"], "provider_payment_id": token}
+    return data
 
 
 def _callback(client, token):  # noqa: F811
@@ -189,7 +196,9 @@ def test_callback_pays_order_after_server_side_lookup(client):  # noqa: F811
     got = detail.json()["order"]
     assert got["payment_status"] == "paid"
     assert all(s["status"] == "paid" for s in got["sub_orders"])
-    assert "buyer_email" not in got
+    assert "buyer_email" not in got and "provider_payment_id" not in got
+    leaked = {"commission_minor", "sub_merchant_payout_minor", "merchant_net_payout_minor", "batch_lot_no"}
+    assert not leaked & set(json.dumps(got).replace('"', " ").split())
 
     # Tarayıcı geri dönüşü ve iyzico bildirimi tekrar gelirse çift işlem olmaz.
     _, q2 = _redirect_query(_callback(client, order["provider_payment_id"]))
@@ -221,7 +230,10 @@ def test_amount_mismatch_holds_order_for_review(client, monkeypatch):  # noqa: F
         f"/marketplace/orders/{order['id']}", params={"user_id": BUYER}, headers=_auth_header(BUYER)
     ).json()["order"]
     assert got["payment_status"] == "pending" and got["needs_attention"] is True
-    assert got["payment_mismatch"] == ["amount"]
+    assert "payment_mismatch" not in got  # iç ayrıntı alıcıya gösterilmez
+    from marketplace.repository import get_marketplace_repo
+
+    assert get_marketplace_repo().get_order(order["id"])["payment_mismatch"] == ["amount"]
 
 
 def test_failed_payment_releases_stock(client, monkeypatch):  # noqa: F811
@@ -248,6 +260,34 @@ def test_buyer_cannot_claim_plus_for_free_delivery(client):  # noqa: F811
     claimed = client.post("/marketplace/quote", json={**body, "is_rebi_plus": True}).json()
     assert claimed == plain
     assert plain["delivery_total_minor"] > 0
+    flat = json.dumps(plain)
+    assert "commission" not in flat and "payout" not in flat and "batch_lot_no" not in flat
 
     order = _checkout(client, key="idem-iyz-0005", extra={"is_rebi_plus": True})["order"]
     assert order["delivery_total_minor"] == plain["delivery_total_minor"]
+
+
+def test_localhost_return_only_in_development(monkeypatch):
+    from marketplace.config import is_allowed_return_url
+
+    assert is_allowed_return_url("http://localhost:5173/magaza/siparis") is True
+    monkeypatch.setenv("API_ALLOW_INSECURE_AUTH", "0")
+    monkeypatch.delenv("MARKETPLACE_ALLOW_MOCK_PAYMENTS", raising=False)
+    assert is_allowed_return_url("http://localhost:5173/magaza/siparis") is False
+    assert is_allowed_return_url("https://localhost/magaza/siparis") is False
+    assert is_allowed_return_url("https://rebiovil.com/magaza/siparis") is True
+
+
+def test_dev_mock_pay_page_runs_real_return_flow(client, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("MARKETPLACE_PUBLIC_API_URL", "http://127.0.0.1:8000")
+    order = _checkout(client, key="idem-iyz-0006")["order"]
+    assert order["checkout_url"].startswith("http://127.0.0.1:8000/marketplace/dev/mock-pay?token=")
+    res = client.get(order["checkout_url"].replace("http://127.0.0.1:8000", ""), follow_redirects=False)
+    _, q = _redirect_query(res)
+    assert q == {"status": "paid", "order": order["id"]}
+
+
+def test_dev_mock_pay_page_is_closed_in_production(client, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("API_ALLOW_INSECURE_AUTH", "0")
+    monkeypatch.delenv("MARKETPLACE_ALLOW_MOCK_PAYMENTS", raising=False)
+    assert client.get("/marketplace/dev/mock-pay", params={"token": "mock_pay_x"}).status_code == 404
