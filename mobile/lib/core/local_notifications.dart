@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'i18n.dart';
 import 'local_store.dart';
+import 'makeup_follow_up.dart';
 import 'notification_actions.dart';
 import 'notification_snooze.dart';
 import 'notification_ports.dart';
@@ -24,6 +25,10 @@ const _testNotificationId = 9001;
 /// Uygulama kapalıyken kurulan "30 dk sonra" bildirimleri (hatırlatıcı başına bir tane). Uygulama açılınca liste baştan
 /// kurulur ve erteleme normal kimlikle yeniden yer alır.
 int _snoozeNotificationId(String reminderId) => 9100 + (_actionReminderIds.indexOf(reminderId) + 1);
+
+/// Uygulama kapalıyken "Makyaj yaptım" denince kurulan temizleme bildirimleri (gün başına birkaç an). Uygulama açılınca
+/// liste baştan kurulur ve temizleme hatırlatması normal kimlikle yer alır.
+const _makeupFollowUpBaseId = 9200;
 
 /// Bildirimdeki eylem düğmeleri olan hatırlatıcılar (iOS'ta kategori olarak baştan tanıtılır).
 const _actionReminderIds = [
@@ -58,6 +63,7 @@ Future<void> rebiNotificationBackground(NotificationResponse response) async {
     }
     await queueNotificationAction(tap);
     if (action != null && actionClosesReminder(action)) await SnoozeStore.remove(payload.userId, payload.reminderId);
+    if (isMakeupUsedAction(payload.reminderId, action)) await _scheduleMakeupFollowUp(payload);
     // Hedef doldu mu (su) ya da günlük sınıra ulaşıldı mı (güneş kremi)? O günün kalan bildirimleri gelmesin.
     final silenced = await silenceAfterAction(tap, day: payload.day);
     if (silenced.isNotEmpty) await _cancelPending(userId: payload.userId, day: payload.day, reminderIds: silenced);
@@ -95,6 +101,34 @@ Future<void> _snoozeInBackground(NotificationPayload payload, int minutes) async
     body: payload.body,
     payload: payload.encode(),
   );
+}
+
+/// "Makyaj yaptım": o günün akşam temizleme bildirimini diskteki hazır metinle kurar (plan bu gün için kurulmadıysa
+/// ya da makyaj hatırlatmaları kapalıysa bir şey yapmaz; uygulama açılınca plan kurar).
+Future<void> _scheduleMakeupFollowUp(NotificationPayload payload) async {
+  if (!Platform.isAndroid || payload.userId.isEmpty || payload.day.isEmpty) return;
+  await LocalStore.instance.reload();
+  final followUp = MakeupFollowUpStore.read(userId: payload.userId, day: payload.day);
+  if (followUp == null) return;
+  final items = followUp.notifications(userId: payload.userId, now: DateTime.now());
+  if (items.isEmpty) return;
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(
+    settings: const InitializationSettings(android: AndroidInitializationSettings('@drawable/ic_stat_rebi')),
+    onDidReceiveBackgroundNotificationResponse: rebiNotificationBackground,
+  );
+  for (var i = 0; i < items.length; i++) {
+    final n = items[i];
+    await plugin.zonedSchedule(
+      id: _makeupFollowUpBaseId + i,
+      scheduledDate: tz.TZDateTime.from(n.at, tz.UTC),
+      notificationDetails: _notificationDetails(body: n.body, reminderId: n.reminderId, actions: n.actions),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      title: n.title,
+      body: n.body,
+      payload: n.payload.encode(),
+    );
+  }
 }
 
 /// Bekleyen bildirimlerden, verilen kullanıcının o günkü [reminderIds] hatırlatıcılarına ait olanları iptal eder.

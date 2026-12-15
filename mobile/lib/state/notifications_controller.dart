@@ -6,6 +6,7 @@ import '../core/daily_tracking.dart';
 import '../core/demo_user.dart';
 import '../core/device_registration.dart';
 import '../core/i18n.dart';
+import '../core/makeup_follow_up.dart';
 import '../core/notification_actions.dart';
 import '../core/notification_ports.dart';
 import '../core/notification_prefs.dart';
@@ -350,6 +351,26 @@ class NotificationsController extends ChangeNotifier {
           await SilenceBudget.fromPlan(uid, plan, now).save();
         } catch (_) {
           /* özet yazılamadı: uygulama kapalıyken düğme basılınca kalan bildirimler susmaz, başka bir şey olmaz */
+        }
+        try {
+          await MakeupFollowUpStore.save(
+            uid,
+            planMakeupFollowUps(
+              now: now,
+              settings: plan.settings,
+              title: localReminderTitle(i18n, 'makeup_removal'),
+              body: localReminderBody(i18n, 'makeup_removal'),
+              actions: [
+                for (final a in notificationQuickActions('makeup_removal'))
+                  NotificationActionSpec(
+                    notificationActionId('makeup_removal', a),
+                    i18n.t('mobileToday.actions.${a.labelKey}'),
+                  ),
+              ],
+            ),
+          );
+        } catch (_) {
+          /* yazılamadı: uygulama kapalıyken "makyaj yaptım" denirse temizleme hatırlatması uygulama açılınca kurulur */
         }
       });
 

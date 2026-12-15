@@ -10,11 +10,11 @@ kişi (ve KVKK danışmanı) okuyup onaylamalıdır. Tıbbi iddia yoktur ("tedav
 | Alan | Değer |
 | --- | --- |
 | Paket / bundle | Android ve iOS `com.rebiovil.mobile` |
-| Sürüm | 1.0.0 (derleme 1) |
+| Sürüm | 1.3.0 (derleme 26) — Cilt yolculuğu sürümü |
 | Kategori (öneri) | **Play:** Güzellik (Beauty). **App Store:** Yaşam Tarzı (Lifestyle). "Sağlık ve Fitness" seçmek sağlık incelemesini ağırlaştırır; Rebi tanı koymadığı için gerekmez |
-| Fiyat | Ücretsiz. Uygulama içi satın alma **yok** (v1; `MOBIL-YAYIN.md` §6, seçenek A) |
+| Fiyat | Ücretsiz, **reklam içerir** (ücretsiz kullanıcıya AdMob banner). **Uygulama içi satın alma var**: Rebi Plus / Pro / Max, aylık ve yıllık abonelik (RevenueCat; `MOBIL-ABONELIK.md`). Play "Reklam içerir" beyanı **Evet** olmalı |
 | Yaş derecelendirmesi | Çocuklara yönelik değil; sağlık / sohbet içerikli, kullanıcı içeriği yok (`MOBIL-YAYIN.md` §8) |
-| Gizlilik politikası URL'si | `https://rebiovil.com/kvkk` yeterliyse o; değilse ayrı sayfa (`MOBIL-YAYIN.md` §8, "Gerekenler") |
+| Gizlilik politikası URL'si | `https://rebiovil.com/privacy-policy` (canlı) |
 | Destek e-postası / URL | **sizden** |
 | Hesap silme | Uygulama içinde: Ben → Hesap ve gizlilik → "Hesabı kalıcı olarak sil". Play ayrıca **web'de silme talebi URL'si** ister (**sizden**) |
 
@@ -25,31 +25,15 @@ kişi (ve KVKK danışmanı) okuyup onaylamalıdır. Tıbbi iddia yoktur ("tedav
 - **Kısa açıklama, Play** (≤80): `Yapay zekâ ile kişisel cilt rutini, günlük takip ve zamanında hatırlatmalar.`
 - **Anahtar kelimeler, iOS** (≤100): `cilt bakımı,cilt rutini,yüz bakımı,güneş kremi,SPF,nemlendirici,su takibi,cilt analizi,dermokozmetik`
 - **Tanıtım metni, iOS** (≤170): `Cildini tanıyan bakım asistanı: kişisel rutin, bugünün hava durumuna göre güneş kremi kararı ve zamanında hatırlatmalar.`
-- **Tam açıklama** (≤4000). Play için daha uzun, bölümlü sürüm (~3900 karakter): [`play-tam-aciklama-tr.txt`](play-tam-aciklama-tr.txt).
-  Aşağıdaki kısa sürüm App Store için de kullanılabilir:
-
-```text
-Rebi, cildini tanıyan ve her gün yanında olan bakım asistanındır.
-
-• Kişisel rutin: cilt tipini ve sorunlarını anlat, isteğe bağlı fotoğraf ekle; sabah ve akşam rutinin hazır olsun. Her ürünün neden orada olduğunu görürsün.
-• Bugün ekranı: rutinini adım adım işaretle, "yaptım" de. Su, makyaj ve temizleme, beslenme ve güneş kremi tek bir günlük akışta.
-• Havaya göre karar: UV, sıcaklık ve neme göre bugün hangi güneş kremi, nemlendirici ya da dudak balsamı gerektiğini ve nedenini gösterir.
-• Ürün bitti, Rafım: biten ürünü tek dokunuşla bildir; rutininde "bitti" görünür, birkaç gün sonra "yenisini aldın mı?" diye hatırlatır.
-• Hatırlatıcılar senin saatlerinde: her hatırlatıcı için kendi saat aralığını seç, sessiz saatler tanımla. Bildirimden tek dokunuşla "içtim" / "içmedim" ya da "yaptım" de.
-• Günlük check-in: uyku, stres ve cilt hissine göre rutinin güncellenir.
-• Rebi sohbet: bugünkü rutinini, suyunu ve havayı bilen yapay zekâ ile cilt bakımı sorularını sor.
-• Geçmiş: su, uyku, stres ve rutin grafikleri; haftalık özet.
-• Bağlantı olmasa da: kayıtların cihazda bekler, bağlantı gelince gönderilir. Karanlık mod ve büyük yazı desteklenir.
-
-Gizlilik: verilerini sen yönetirsin; konum ve fotoğraf isteğe bağlıdır, hesabını uygulama içinden silebilirsin.
-
-Önemli: Rebi tıbbi tanı koymaz, tedavi önermez. Öneriler genel cilt bakımı bilgisidir. Ciddi ya da süren cilt sorunlarında bir dermatoloğa danış.
-```
+- **Tam açıklama** (≤4000): [`play-tam-aciklama-tr.txt`](play-tam-aciklama-tr.txt) (~3.500 karakter, 1.3.0 ile
+  güncellendi: Cilt yolculuğu, cilt günlüğü, haftalık paylaşım, Rebi Plus, reklam). App Store'da da aynı metin
+  kullanılır; yalnız iki satırı değiştirin: "E-postayla ya da Google ile" → "E-postayla, Google ya da Apple ile" ve
+  "Google Play hesabından" → "App Store hesabından".
 
 - **Yenilikler / sürüm notu** (Play ≤500, iOS ≤4000):
 
 ```text
-İlk sürüm. Kişisel rutin, bugün ekranı, havaya göre güneş kremi kararı, su ve makyaj takibi, ürün bitti / Rafım, kendi saat aralığınla hatırlatıcılar ve Rebi sohbet.
+Yeni: Rebi ile Cilt yolculuğu! Günde iki dakikalık bölümlerle cildini tanı, gerçek hayatta minik görevlerle seri yap; cilt sorununa göre sana özel yol açılır. Ayrıca erişilebilirlik iyileştirmeleri ve hata düzeltmeleri.
 ```
 
 ## 3. English
@@ -59,30 +43,13 @@ Gizlilik: verilerini sen yönetirsin; konum ve fotoğraf isteğe bağlıdır, he
 - **Short description, Play** (≤80): `AI-guided skincare routine, daily tracking and well-timed reminders.`
 - **Keywords, iOS** (≤100): `skincare,skin routine,face care,sunscreen,SPF,moisturizer,water tracker,skin analysis,dermocosmetic`
 - **Promotional text, iOS** (≤170): `A skincare assistant that knows your skin: a personal routine, a sunscreen call based on today's weather, and reminders at the right time.`
-- **Full description** (≤4000):
-
-```text
-Rebi is the skincare assistant that knows your skin and stays with you every day.
-
-• Personal routine: describe your skin type and concerns, add an optional photo, and get your morning and evening routine. You see why each product is there.
-• Today screen: tick off your routine step by step and mark it done. Water, makeup and cleansing, nutrition and sunscreen live in one daily flow.
-• Weather-based decisions: based on UV, temperature and humidity, Rebi shows which sunscreen, moisturizer or lip balm you need today, and why.
-• Finished a product? Tell Rebi in one tap. It shows as "finished" in your routine, lands on your shelf, and a few days later asks whether you picked up a new one.
-• Reminders on your schedule: set your own time window for each reminder and define quiet hours. Tap "I drank" / "I didn't" or "done" right from the notification.
-• Daily check-in: your routine adapts to your sleep, stress and how your skin feels.
-• Rebi chat: ask skincare questions to an AI assistant that knows today's routine, your water intake and the weather.
-• History: charts for water, sleep, stress and routine, plus a weekly summary.
-• Works without a connection: your entries wait on the device and are sent when you are back online. Dark mode and large text are supported.
-
-Privacy: you manage your data. Location and photos are optional, and you can delete your account from within the app.
-
-Important: Rebi does not diagnose or treat medical conditions. Its suggestions are general skincare information. See a dermatologist for persistent or serious skin problems.
-```
+- **Full description** (≤4000): [`play-tam-aciklama-en.txt`](play-tam-aciklama-en.txt) (~3,500 characters). For the
+  App Store change "email or Google" → "email, Google or Apple" and "Google Play account" → "App Store account".
 
 - **What's new:**
 
 ```text
-First release. Personal routine, today screen, weather-based sunscreen decisions, water and makeup tracking, finished products and shelf, reminders on your own schedule, and Rebi chat.
+New: Skin Journey with Rebi! Get to know your skin in two-minute chapters, keep a streak with tiny real-life tasks, and unlock a path tailored to your skin concern. Plus accessibility improvements and bug fixes.
 ```
 
 ## 4. Ekran görüntüleri
@@ -96,11 +63,12 @@ python3 tool/store_frames.py                                       # çerçeveli
 ```
 
 Çerçeveli görseller (1320×2868, App Store iPhone 6,9") başlık + alt satır + telefon içinde ekran görüntüsüdür; başlıklar
-`tool/store_frames.py` içindeki `SHOTS` tablosundadır. Sıra: 01 Bugün · 02 Rutin · 03 Rebi sohbet · 04 Hatırlatıcılar ·
-05 Su · 06 Geçmiş · 07 Rafım · 08 Karanlık mod. Mağaza verisinde son 30 günün düzenli kayıtları vardır. Mağaza görüntülerinde
+`tool/store_frames.py` içindeki `SHOTS` tablosundadır. Sıra (App Store, 10 görsel): 01 Bugün · 02 Rutin · 03 Rebi sohbet ·
+04 Cilt yolculuğu · 05 Rebi · 06 Hatırlatıcılar · 07 Su · 08 Geçmiş · 09 Rafım · 10 Karanlık mod. **Play en fazla 8 telefon
+görseli** kabul eder: Play setinde Rafım ve karanlık mod yoktur (01–08), betik sınırı aşan seti üretmez. Mağaza verisinde son 30 günün düzenli kayıtları vardır. Mağaza görüntülerinde
 örnek gün "dengeli" risk düzeyindedir (vitrinde kırmızı kriz uyarısı görünmesin); İngilizce örnek kişi "Emma".
 Play telefon görüntüleri iki biçimde vardır: ham, çerçevesiz `build/store/<dil>/play-telefon/` (1080×2160) ve başlıklı,
-çerçeveli `build/store/framed/<dil>/play-telefon/` (1080×1920, 9:16, 24 bit PNG, alfasız, 8 görsel, her biri ~300 KB).
+çerçeveli `build/store/framed/<dil>/play-telefon/` (1080×1920, 9:16, 24 bit PNG, alfasız, 8 görsel).
 Play Console'a **çerçeveli seti** yükleyin (Play en az 2, en çok 8 telefon görüntüsü ister); sıra yukarıdaki gibidir ve
 yükleme sırası mağazadaki sıradır. Türkçe set varsayılan dil, İngilizce set İngilizce mağaza girişi içindir.
 
@@ -127,20 +95,34 @@ Dikkat:
 
 ## 5. Gizlilik formları
 
-Veri tablosu ve işleyiciler [`MOBIL-YAYIN.md` §8](MOBIL-YAYIN.md)'dedir ve `PrivacyInfo.xcprivacy` ile aynıdır. Bu fazda
-iki satır eklendi (aynı bölümde): hatırlatıcı tercihleri ve Rafım'daki ürün adları. İzleme (tracking) ve reklam yoktur.
+Veri tablosu ve işleyiciler [`MOBIL-YAYIN.md` §8](MOBIL-YAYIN.md)'dedir ve `PrivacyInfo.xcprivacy` ile aynıdır.
+**1.2.0'dan beri reklam ve abonelik var**, formlar buna göre olmalı:
+
+- **Play → Reklamlar:** "Uygulamada reklam var" = Evet. **Play → Reklam kimliği:** AdMob SDK reklam kimliğini kullanır →
+  "Evet, reklam amaçlı" (manifestte `AD_ID` izni Google Mobile Ads ile birleşir; birleştirilmiş manifestte kontrol edin).
+- **Play → Veri güvenliği:** mevcut beyana ekle: Cihaz veya diğer kimlikler → **Reklam veya pazarlama** amacı, üçüncü
+  taraf **Google AdMob ile paylaşılır**; Satın alma geçmişi (abonelik) → uygulama işlevi. Uygulama içi kullanım olayları
+  (Cilt yolculuğu analitiği) → Uygulama etkinliği.
+- **App Store → App Privacy:** Identifiers → Device ID (Third-Party Advertising, **Used for Tracking**), Usage Data →
+  Advertising Data, Purchases → Purchase History (App Functionality). ATT izni istendiği için izleme beyanı şarttır.
+- **2026-12-15 Konsol kontrolü:** Reklam, Reklam kimliği ve Veri güvenliği (paylaşılan: yaklaşık konum, uygulama
+  işlemleri, cihaz kimlikleri → reklam; toplanan: ad, e-posta, kimlikler, işlem geçmişi, mesajlar, fotoğraflar, sağlık,
+  kilitlenme/teşhis, uygulama etkinliği; silme bağlantısı `/destek`) güncel. "Konum izinleri" beyanı istenirse
+  **doldurmayın**: neden eski paketlerdeki `ACCESS_FINE_LOCATION`; 1.3.0'da yalnız yaklaşık konum var, paket yüklenince kalkar.
+- Mağaza metninde "Reklam ve izleme yoktur" geçmemeli (eski metinde vardı, 2026-12-15'te kaldırıldı).
 
 ## 6. İnceleme notu (yapıştırılacak)
 
 ```text
 Demo hesabı: <e-posta> / <parola> (e-posta onaylı, rıza adımları tamamlanmış, bir rutini olan hesap).
-Giriş yalnızca e-posta + parola; üçüncü taraf girişi yoktur.
+Giriş: e-posta + parola; ayrıca Google ile giriş (iOS'ta Apple ile giriş de). İnceleme için demo hesabı yeterlidir.
 Konum izni isteğe bağlıdır: yalnızca hava / UV'ye göre öneri için, yaklaşık konum (~1 km) gönderilir.
-Fotoğraf isteğe bağlıdır: cilt fotoğrafı analizi için.
+Fotoğraf isteğe bağlıdır: cilt fotoğrafı analizi ve cilt günlüğü için; günlük fotoğrafları kullanıcı izin verirse saklanır.
 Bildirimler: kullanıcı hatırlatma saatlerini kendisi ayarlar.
 Yapay zekâ: rutin ve sohbet yapay zekâ ile üretilir, tıbbi tanı değildir; uygulama içinde açıklama gösterilir.
+Reklam: ücretsiz kullanıcıya AdMob banner gösterilir; AB/İngiltere'de onay formu, iOS'ta ATT izni istenir.
+Abonelik: Rebi Plus / Pro / Max (aylık, yıllık) — Ben → Rebi Plus. Reklamı kaldırır, günlük soru hakkını artırır.
 Hesap silme: Ben → Hesap ve gizlilik → Hesabı kalıcı olarak sil.
-Bu sürümde ücretli abonelik sunulmuyor.
 ```
 
 Demo hesabını **siz** açarsınız (parolayı belgeye yazmayın).

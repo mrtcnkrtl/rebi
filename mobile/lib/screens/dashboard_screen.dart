@@ -381,7 +381,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     final merged = _merged(i18n, accepted);
     final routine = merged['routine'] as List<RoutineItem>;
     final weekDays = i18n.tList('dashboard.weekDays', const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
-    final dateLine = DateFormat.yMMMMEEEEd(i18n.lang).format(DateTime.now());
+    final dateLine = DateFormat.yMMMMEEEEd(i18n.lang).format(todayPanelClock());
     final userName = str(merged['userName']);
 
     // Bugün kökünde (`/dashboard`) kabuk üst güvenli alanı uygulamaz: üst sahne durum çubuğunun altına uzanır. Sahnesiz

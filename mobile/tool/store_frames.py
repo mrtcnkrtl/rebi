@@ -30,6 +30,10 @@ FOREST_DEEP = (6, 43, 39)
 TEAL = (20, 184, 166)
 MINT, BLUSH, SAND = (211, 231, 223), (242, 218, 205), (237, 224, 200)
 
+# Google Play telefon görseli en fazla 8 tanedir; Rafım ve karanlık mod yalnızca App Store setlerinde.
+NOT_PLAY = {"apple-6.9", "apple-6.3", "apple-duo-dis", "apple-duo-ic", "apple-ipad-13"}
+PLAY_MAX_SHOTS = 8
+
 # (ham dosya, koyu zemin mi, {dil: (başlık, alt satır)}[, yalnızca bu biçimlerde])
 # Su kaydı alttan açılan bir pencere olduğu için iPad'de (alttan taşan çerçeve) kesilir; iPad setine alınmaz.
 SHOTS = [
@@ -68,11 +72,11 @@ SHOTS = [
     ("06-rafim", False, {
         "tr": ("Biten ürünü\nunutma", "Rafım, yenisini alana kadar hatırlatır."),
         "en": ("Never lose track of\na finished product", "My shelf reminds you until you restock."),
-    }),
+    }, NOT_PLAY),
     ("08-bugun-koyu", True, {
         "tr": ("Karanlık modda\nda rahat", "Gece rutininde gözünü yormayan tasarım."),
         "en": ("Easy on the eyes\nin dark mode", "A calm design for your evening routine."),
-    }),
+    }, NOT_PLAY),
 ]
 
 
@@ -186,7 +190,7 @@ FORMATS = {
     "apple-duo-dis": ((1398, 2034), False, False),  # iPhone Duo dış ekran
     "apple-duo-ic": ((2007, 2853), False, True),  # iPhone Duo iç ekran
     "apple-ipad-13": ((2064, 2752), True, True),  # iPad 13"
-    "play-telefon": ((1080, 1920), False, False),  # Google Play telefon (9:16, 8 görselin hepsi; ham görüntü 1080×2160)
+    "play-telefon": ((1080, 1920), False, False),  # Google Play telefon (9:16, en çok 8 görsel; ham görüntü 1080×2160)
 }
 
 
@@ -201,6 +205,9 @@ def main() -> int:
             shutil.rmtree(out, ignore_errors=True)  # eski adlarla kalan görseller mağazaya karışmasın
             out.mkdir(parents=True)
             shots = [s for s in SHOTS if len(s) < 4 or fmt in s[3]]
+            if fmt == "play-telefon" and len(shots) > PLAY_MAX_SHOTS:
+                print(f"Play en fazla {PLAY_MAX_SHOTS} telefon görseli kabul eder ({len(shots)} var).", file=sys.stderr)
+                return 1
             for i, (name, dark, texts, *_) in enumerate(shots, start=1):
                 raw = SRC / lang / fmt / f"{name}.png"
                 title, subtitle = texts[lang]
