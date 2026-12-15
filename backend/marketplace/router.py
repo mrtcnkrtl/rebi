@@ -120,6 +120,17 @@ def _enforce_merchant_member(request: Request, merchant_id: str) -> str:
 # ── Alıcı Uçları (/marketplace/*) ────────────────────────────────────────────
 
 
+def _buyer_is_plus(request: Request) -> bool:
+    """Plus ücretsiz teslimatı istemcinin beyanına değil, imzalı oturumdaki abonelik bilgisine dayanır."""
+    from store_subscription import active_store_tier
+
+    payload = decode_supabase_jwt_payload(request) or {}
+    try:
+        return active_store_tier(payload.get("app_metadata") or {}) is not None
+    except Exception:
+        return False
+
+
 @router.get(
     "/marketplace/products",
     tags=["marketplace"],
@@ -194,7 +205,8 @@ def marketplace_routine_basket(req: RoutineBasketRequest):
     tags=["marketplace"],
     dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
 )
-def marketplace_quote(req: MarketplaceQuoteRequest):
+def marketplace_quote(request: Request, req: MarketplaceQuoteRequest):
+    req = req.model_copy(update={"is_rebi_plus": _buyer_is_plus(request)})
     return _handle(lambda: _service().quote_cart(req))
 
 
@@ -206,7 +218,10 @@ def marketplace_quote(req: MarketplaceQuoteRequest):
 def marketplace_checkout(request: Request, req: MarketplaceCheckoutRequest):
     enforce_supabase_user(request, req.user_id)
     ip = get_client_ip(request)
-    return _handle(lambda: _service().checkout(req, buyer_ip=ip))
+    payload = decode_supabase_jwt_payload(request) or {}
+    req = req.model_copy(update={"is_rebi_plus": _buyer_is_plus(request)})
+    email = str(payload.get("email") or "").strip()
+    return _handle(lambda: _service().checkout(req, buyer_ip=ip, buyer_email=email))
 
 
 @router.get(
@@ -473,6 +488,80 @@ def webhook_marketplace_payment(
             item_transaction_ids=data.get("item_transaction_ids"),
         )
     )
+
+
+def _order_return_redirect(order: Optional[dict], status: str):
+    """Kullanıcıyı sipariş sırasında verdiği (izinli) dönüş adresine götürür."""
+    from urllib.parse import urlencode
+
+    from fastapi.responses import RedirectResponse
+
+    from marketplace.config import is_allowed_return_url
+
+    target = str((order or {}).get("return_url") or "")
+    if not is_allowed_return_url(target):
+        target = "https://rebiovil.com/magaza"
+    query = {"status": status}
+    if order and order.get("id"):
+        query["order"] = order["id"]
+    sep = "&" if "?" in target else "?"
+    return RedirectResponse(f"{target}{sep}{urlencode(query)}", status_code=303)
+
+
+@router.post(
+    "/webhooks/marketplace/iyzico/callback",
+    tags=["webhooks"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE_CHECKOUT))],
+)
+def webhook_iyzico_callback(raw_body: bytes = Depends(_read_raw_body)):
+    """iyzico ödeme sayfası sonrası tarayıcıyla gelen POST (yalnız `token`). Sonuç sunucudan sorulur."""
+    from urllib.parse import parse_qs
+
+    token = (parse_qs(raw_body.decode("utf-8", "replace")).get("token") or [""])[0]
+    svc = _service()
+    try:
+        out = svc.reconcile_checkout(token)
+    except MarketplaceError as exc:
+        return _order_return_redirect(None, "error" if exc.status_code != 404 else "unknown")
+    except PaymentProviderUnavailable:
+        return _order_return_redirect(None, "error")
+    except Exception:
+        return _order_return_redirect(None, "error")
+    return _order_return_redirect(out.get("order"), str(out.get("payment_status") or "pending"))
+
+
+@router.post(
+    "/webhooks/marketplace/iyzico",
+    tags=["webhooks"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE_CHECKOUT))],
+)
+def webhook_iyzico_notification(payload: dict):
+    """iyzico bildirimi: içeriğine güvenilmez, yalnız `token` alınıp sonuç sunucudan yeniden sorulur."""
+    token = str(payload.get("token") or "").strip()
+    if not token:
+        raise HTTPException(status_code=400, detail="token zorunludur.")
+    out = _handle(lambda: _service().reconcile_checkout(token))
+    return {"ok": True, "payment_status": out.get("payment_status")}
+
+
+@router.get(
+    "/marketplace/orders/{order_id}",
+    tags=["marketplace"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
+)
+def marketplace_order_detail(request: Request, order_id: str, user_id: str = Query(..., min_length=2)):
+    """Ödeme dönüş sayfası ve Siparişlerim için tek sipariş (yalnız sahibine)."""
+    enforce_supabase_user(request, user_id)
+    repo = _repo()
+    order = repo.get_order(order_id)
+    if not order or str(order.get("user_id")) != str(user_id):
+        raise HTTPException(status_code=404, detail="Sipariş bulunamadı.")
+    subs = repo.list_sub_orders(order_id=order_id)
+    for sub in subs:
+        sub["items"] = repo.list_sub_order_items(sub["id"])
+        sub["cargo"] = repo.get_cargo_shipment(sub["id"])
+    order.pop("buyer_email", None)
+    return {"order": {**order, "sub_orders": subs}}
 
 
 @router.post("/webhooks/marketplace/cargo", tags=["webhooks"])

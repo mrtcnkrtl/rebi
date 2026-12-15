@@ -16,6 +16,7 @@ Tüm pazaryeri iş kurallarını tek tutarlı akışta birleştirir:
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 import uuid
 from datetime import datetime, timezone
@@ -80,6 +81,9 @@ from marketplace.payments import (
 )
 from marketplace.config import is_allowed_return_url
 from marketplace.repository import InMemoryMarketplaceRepository
+
+
+log = logging.getLogger(__name__)
 
 
 class MarketplaceError(Exception):
@@ -195,7 +199,7 @@ class MarketplaceService:
                         iban=merchant["iban"],
                         email=merchant["contact_email"],
                         phone=merchant.get("contact_phone") or "+905000000000",
-                        address=f"{merchant['tax_office']} / Türkiye",
+                        address=self._merchant_address(merchant),
                     )
                 )
                 merchant["sub_merchant_key"] = sm_key
@@ -589,7 +593,40 @@ class MarketplaceService:
             "currency": result["currency"],
         }
 
-    def checkout(self, req: MarketplaceCheckoutRequest, buyer_ip: str = "127.0.0.1") -> dict[str, Any]:
+    def _merchant_address(self, merchant: dict[str, Any]) -> str:
+        """Alt üye işyeri adresi: varsa ilk aktif şubenin açık adresi."""
+        for b in self.repo.list_branches(merchant["id"]):
+            if b.get("is_active", True) and b.get("address_text"):
+                return f"{b['address_text']} {b.get('district') or ''} / {b.get('city') or ''}".strip()
+        # Şube henüz yoksa vergi dairesi bilgisi gider; iyzico gerçek adres ister (TODO: başvuruya adres alanı).
+        return f"{merchant['tax_office']} / Türkiye"
+
+    def _provider_tx_id(self, item: dict[str, Any]) -> str:
+        """Kalemin ödeme kuruluşundaki işlem kimliği (onay/iade için). Sahte sağlayıcı dışında uydurulmaz."""
+        tx = str(item.get("provider_payment_transaction_id") or "")
+        if tx:
+            return tx
+        if self.payment_provider.name == "mock":
+            return item["id"]
+        raise MarketplaceError(
+            "Ödeme işlem kaydı bulunamadı; işlem yönetim onayıyla yapılmalı.", 409, "payment_tx_missing"
+        )
+
+    def _fail_unstarted_order(self, order: dict[str, Any], sub_orders: list[dict[str, Any]]) -> None:
+        """Ödeme sayfası açılamadı: stok bırakılır, sipariş ve alt siparişler başarısız olarak kapanır."""
+        self.repo.release_reservations(order["id"])
+        order["payment_status"] = "failed"
+        self.repo.save_order(order)
+        for sub in sub_orders:
+            sub["status"] = assert_transition(sub["status"], SubOrderStatus.PAYMENT_FAILED).value
+            self.repo.save_sub_order(sub)
+
+    def checkout(
+        self,
+        req: MarketplaceCheckoutRequest,
+        buyer_ip: str = "127.0.0.1",
+        buyer_email: str = "",
+    ) -> dict[str, Any]:
         if not req.pre_info_accepted or not req.distance_contract_accepted:
             raise MarketplaceError(
                 "6502 sayılı Kanun gereği Ön Bilgilendirme ve Mesafeli Satış Sözleşmesi onayı zorunludur.",
@@ -643,6 +680,7 @@ class MarketplaceService:
                 "cart_items_unavailable",
             )
 
+        provider = self.payment_provider
         order_id = str(uuid.uuid4())
         order_no = f"RB-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
 
@@ -664,6 +702,35 @@ class MarketplaceService:
         now_iso = datetime.now(timezone.utc).isoformat()
         ship_snap = req.shipping_address.model_dump()
         ship_snap["phone_masked"] = mask_phone(req.shipping_address.phone)
+
+        order_row = self.repo.save_order(
+            {
+                "id": order_id,
+                "order_no": order_no,
+                "user_id": req.user_id,
+                "shipping_address_snapshot": ship_snap,
+                "billing_address_snapshot": (req.billing_address.model_dump() if req.billing_address else ship_snap),
+                "items_subtotal_minor": split["items_subtotal_minor"],
+                "delivery_total_minor": split["delivery_total_minor"],
+                "grand_total_minor": split["grand_total_minor"],
+                "currency": split["currency"],
+                "payment_status": "pending",
+                "payment_provider": provider.name,
+                "provider_payment_id": None,
+                "checkout_url": None,
+                "return_url": req.return_url,
+                "buyer_email": buyer_email,
+                "idempotency_key": req.idempotency_key,
+                "sales_contract_snapshot": {
+                    "version": req.sales_contract_version,
+                    "pre_info_accepted": True,
+                    "distance_contract_accepted": True,
+                    "accepted_at": now_iso,
+                    "buyer_ip_hash": hashlib.sha256(buyer_ip.encode("utf-8")).hexdigest()[:16],
+                },
+                "created_at": now_iso,
+            }
+        )
 
         basket_items: list[SplitBasketItem] = []
         created_sub_orders: list[dict[str, Any]] = []
@@ -738,13 +805,30 @@ class MarketplaceService:
                     )
                 )
 
+            if int(sub_q.delivery_fee_buyer_minor or 0) > 0:
+                basket_items.append(
+                    SplitBasketItem(
+                        item_id=f"delivery-{sub_id}",
+                        name="Teslimat ücreti",
+                        category="Shipping",
+                        gross_price_minor=int(sub_q.delivery_fee_buyer_minor),
+                        sub_merchant_key=None,
+                        sub_merchant_price_minor=0,
+                    )
+                )
+
+        basket_total = sum(i.gross_price_minor for i in basket_items)
+        if basket_total != int(split["grand_total_minor"]):
+            self._fail_unstarted_order(order_row, created_sub_orders)
+            raise MarketplaceError("Sepet tutarı doğrulanamadı.", 500, "basket_total_mismatch")
+
         try:
-            session = self.payment_provider.init_checkout(
+            session = provider.init_checkout(
                 order_id=order_id,
                 order_no=order_no,
                 user_id=req.user_id,
                 buyer_name=req.shipping_address.recipient_name,
-                buyer_email="musteri@rebiovil.com",
+                buyer_email=buyer_email,
                 buyer_phone=req.shipping_address.phone,
                 buyer_ip=buyer_ip,
                 shipping_address=ship_snap,
@@ -754,8 +838,9 @@ class MarketplaceService:
                 return_url=req.return_url,
             )
         except Exception as exc:
-            self.repo.release_reservations(order_id)
-            raise MarketplaceError(f"Ödeme oturumu başlatılamadı: {exc}", 502, "payment_init_failed")
+            self._fail_unstarted_order(order_row, created_sub_orders)
+            log.warning("Pazaryeri ödeme oturumu açılamadı: %s", type(exc).__name__)
+            raise MarketplaceError("Ödeme oturumu başlatılamadı.", 502, "payment_init_failed")
 
         # Provider item transaction ID'lerini kaydet
         for item_id, tx_id in session.item_transaction_ids.items():
@@ -764,32 +849,9 @@ class MarketplaceService:
                 row["provider_payment_transaction_id"] = tx_id
                 self.repo.save_sub_order_item(row)
 
-        order_row = self.repo.save_order(
-            {
-                "id": order_id,
-                "order_no": order_no,
-                "user_id": req.user_id,
-                "shipping_address_snapshot": ship_snap,
-                "billing_address_snapshot": (req.billing_address.model_dump() if req.billing_address else ship_snap),
-                "items_subtotal_minor": split["items_subtotal_minor"],
-                "delivery_total_minor": split["delivery_total_minor"],
-                "grand_total_minor": split["grand_total_minor"],
-                "currency": split["currency"],
-                "payment_status": "pending",
-                "payment_provider": session.provider,
-                "provider_payment_id": session.provider_payment_id,
-                "checkout_url": session.checkout_url,
-                "idempotency_key": req.idempotency_key,
-                "sales_contract_snapshot": {
-                    "version": req.sales_contract_version,
-                    "pre_info_accepted": True,
-                    "distance_contract_accepted": True,
-                    "accepted_at": now_iso,
-                    "buyer_ip_hash": hashlib.sha256(buyer_ip.encode("utf-8")).hexdigest()[:16],
-                },
-                "created_at": now_iso,
-            }
-        )
+        order_row["provider_payment_id"] = session.provider_payment_id
+        order_row["checkout_url"] = session.checkout_url
+        order_row = self.repo.save_order(order_row)
 
         return {
             "order": order_row,
@@ -818,6 +880,61 @@ class MarketplaceService:
             sub_merchant_payout_minor=int(row["sub_merchant_payout_minor"]),
             is_first_party=bool(row["is_first_party"]),
         )
+
+    def reconcile_checkout(self, token: str) -> dict[str, Any]:
+        """Ödeme sayfası sonucunu sağlayıcıdan sorar; tutar/sepet eşleşirse siparişi ödendi ya da başarısız yapar.
+
+        Aynı token için tekrar çağrı (geri dönüş + bildirim) idempotenttir. Tutar veya sepet uyuşmazsa sipariş
+        ilerletilmez, yönetim için işaretlenir.
+        """
+        token = (token or "").strip()
+        if not token or len(token) > 200:
+            raise MarketplaceError("Geçersiz ödeme anahtarı.", 400, "invalid_token")
+        order = self.repo.get_order_by_provider_payment_id(token)
+        if not order:
+            raise MarketplaceError("Ödeme kaydına ait sipariş bulunamadı.", 404, "order_not_found")
+        if order.get("payment_status") in ("paid", "failed", "refunded", "partially_refunded"):
+            return {"order": order, "payment_status": order["payment_status"], "duplicate": True}
+
+        provider = self.payment_provider
+        result = provider.retrieve_checkout(token=token, conversation_id=order["id"])
+        if result.status == "pending":
+            return {"order": order, "payment_status": "pending"}
+
+        mismatch = []
+        if result.status == "paid":
+            if int(result.paid_minor) != int(order["grand_total_minor"]):
+                mismatch.append("amount")
+            if result.basket_id and result.basket_id != order.get("order_no"):
+                mismatch.append("basket")
+            if result.currency and result.currency.upper() != str(order.get("currency") or "TRY").upper():
+                mismatch.append("currency")
+        if mismatch:
+            order["needs_attention"] = True
+            order["payment_mismatch"] = mismatch
+            self.repo.save_order(order)
+            self.repo.append_audit_log(
+                actor_id="system",
+                actor_role="system",
+                action="payment_mismatch",
+                entity_type="order",
+                entity_id=order["id"],
+                meta={"mismatch": mismatch, "paid_minor": result.paid_minor, "basket_id": result.basket_id},
+            )
+            return {"order": order, "payment_status": "review"}
+
+        out = self.handle_payment_webhook(
+            provider=provider.name,
+            provider_event_id=f"checkout:{token}",
+            provider_payment_id=token,
+            status=result.status,
+            item_transaction_ids=result.item_transaction_ids,
+        )
+        fresh = self.repo.get_order(order["id"]) or order
+        if result.provider_payment_id and result.provider_payment_id != token:
+            fresh["provider_payment_ref"] = result.provider_payment_id
+            fresh = self.repo.save_order(fresh)
+        return {"order": fresh, "payment_status": fresh.get("payment_status"), **{k: v for k, v in out.items() if k == "duplicate"}}
 
     def handle_payment_webhook(
         self,
@@ -922,7 +1039,7 @@ class MarketplaceService:
         items = self.repo.list_sub_order_items(sub["id"])
         for it in items:
             self.repo.restore_stock_for_item(it["offer_id"], int(it["quantity"]))
-            tx_id = it.get("provider_payment_transaction_id") or it["id"]
+            tx_id = self._provider_tx_id(it)
             self.payment_provider.refund_item(provider_transaction_id=tx_id, amount_minor=int(it["line_gross_minor"]))
             it["escrow_status"] = "refunded"
             self.repo.save_sub_order_item(it)
@@ -1136,7 +1253,7 @@ class MarketplaceService:
         release_total = 0
         for it in items:
             if not it.get("is_first_party"):
-                tx_id = it.get("provider_payment_transaction_id") or it["id"]
+                tx_id = self._provider_tx_id(it)
                 self.payment_provider.approve_item(provider_transaction_id=tx_id)
                 release_total += int(it["sub_merchant_payout_minor"])
             it["escrow_status"] = "approved"
@@ -1234,7 +1351,7 @@ class MarketplaceService:
             self.repo.save_sub_order(sub)
             refunded_total = 0
             for it in target_items:
-                tx_id = it.get("provider_payment_transaction_id") or it["id"]
+                tx_id = self._provider_tx_id(it)
                 self.payment_provider.refund_item(provider_transaction_id=tx_id, amount_minor=int(it["line_gross_minor"]))
                 it["escrow_status"] = "refunded"
                 self.repo.save_sub_order_item(it)
@@ -1261,7 +1378,7 @@ class MarketplaceService:
             release_total = 0
             for it in items:
                 if not it.get("is_first_party"):
-                    tx_id = it.get("provider_payment_transaction_id") or it["id"]
+                    tx_id = self._provider_tx_id(it)
                     self.payment_provider.approve_item(provider_transaction_id=tx_id)
                     release_total += int(it["sub_merchant_payout_minor"])
                 it["escrow_status"] = "approved"

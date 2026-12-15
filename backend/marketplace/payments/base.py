@@ -47,6 +47,22 @@ class CheckoutSessionResult:
 
 
 @dataclass(frozen=True)
+class CheckoutRetrieveResult:
+    """Ödeme sayfasının sonucu, sağlayıcıya sunucudan sorularak alınır (istemci/bildirim beyanına güvenilmez).
+
+    status: paid | failed | pending (ör. 3D doğrulama sürüyor, sahtekârlık incelemesinde).
+    """
+
+    status: str
+    paid_minor: int
+    currency: str
+    basket_id: str
+    provider_payment_id: str
+    item_transaction_ids: dict[str, str]
+    detail: str = ""
+
+
+@dataclass(frozen=True)
 class ApprovalResult:
     ok: bool
     provider_transaction_id: str
@@ -82,6 +98,8 @@ class MarketplacePaymentProvider(Protocol):
         currency: str,
         return_url: str,
     ) -> CheckoutSessionResult: ...
+
+    def retrieve_checkout(self, *, token: str, conversation_id: str) -> CheckoutRetrieveResult: ...
 
     def approve_item(self, *, provider_transaction_id: str) -> ApprovalResult: ...
 

@@ -10,6 +10,7 @@ import uuid
 
 from marketplace.payments.base import (
     ApprovalResult,
+    CheckoutRetrieveResult,
     CheckoutSessionResult,
     RefundResult,
     SplitBasketItem,
@@ -19,6 +20,8 @@ from marketplace.payments.base import (
 
 # Depo herkese açık: sabit bir varsayılan anahtar herkesin geçerli imza üretmesine yol açar.
 _PROCESS_SECRET = secrets.token_hex(32)
+# Açılan sahte ödeme oturumları: token -> (sepet no, tutar, para birimi, kalem işlem kimlikleri).
+_SESSIONS: dict[str, tuple[str, int, str, dict[str, str]]] = {}
 
 
 class MockMarketplacePaymentProvider:
@@ -51,6 +54,7 @@ class MockMarketplacePaymentProvider:
         tx_map = {item.item_id: f"mock_tx_{uuid.uuid4().hex[:12]}" for item in basket_items}
         sep = "&" if "?" in return_url else "?"
         checkout_url = f"{return_url}{sep}mock_payment_id={payment_id}&order_no={order_no}"
+        _SESSIONS[payment_id] = (order_no, int(grand_total_minor), currency or "TRY", dict(tx_map))
         return CheckoutSessionResult(
             provider=self.name,
             provider_payment_id=payment_id,
@@ -72,6 +76,14 @@ class MockMarketplacePaymentProvider:
             refunded_minor=int(amount_minor),
             detail="mock_refunded",
         )
+
+    def retrieve_checkout(self, *, token: str, conversation_id: str) -> CheckoutRetrieveResult:
+        session = _SESSIONS.get(token)
+        if session is None:
+            return CheckoutRetrieveResult("failed", 0, "TRY", "", token, {}, "mock_unknown_token")
+        basket_id, total, currency, tx_map = session
+        status = os.getenv("MARKETPLACE_MOCK_RETRIEVE_STATUS", "paid").strip().lower() or "paid"
+        return CheckoutRetrieveResult(status, total if status == "paid" else 0, currency, basket_id, token, tx_map)
 
     def sign_webhook(self, raw_body: bytes) -> str:
         return hmac.new(self._webhook_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()

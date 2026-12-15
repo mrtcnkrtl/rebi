@@ -2,6 +2,7 @@
 
 from marketplace.payments.base import (
     ApprovalResult,
+    CheckoutRetrieveResult,
     CheckoutSessionResult,
     MarketplacePaymentProvider,
     PaymentProviderUnavailable,
@@ -19,6 +20,7 @@ register_payment_provider("iyzico", IyzicoMarketplaceProvider)
 
 __all__ = [
     "ApprovalResult",
+    "CheckoutRetrieveResult",
     "CheckoutSessionResult",
     "IyzicoMarketplaceProvider",
     "MarketplacePaymentProvider",

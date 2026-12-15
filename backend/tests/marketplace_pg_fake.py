@@ -24,19 +24,56 @@ _EXTRA_TABLES = {
 }
 
 
+def _table_blocks():
+    sql = MIGRATION.read_text(encoding="utf-8")
+    for m in re.finditer(r"create table if not exists public\.(\w+) \((.*?)\n\);", sql, flags=re.S):
+        # Sütun tanımı birden çok satıra yayılabilir (check ...): girintisi derin satırlar öncekine eklenir.
+        defs: list[str] = []
+        for raw in m.group(2).splitlines():
+            if not raw.strip() or raw.strip().startswith("--"):
+                continue
+            if raw.startswith("  ") and not raw.startswith("   ") or not defs:
+                defs.append(raw.strip())
+            else:
+                defs[-1] += " " + raw.strip()
+        yield m.group(1), defs
+
+
+def _column_defs() -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
+    for table, defs in _table_blocks():
+        cols: dict[str, str] = {}
+        for d in defs:
+            word = d.split(" ", 1)[0]
+            if word in ("unique", "check", "primary", "constraint") or not re.match(r"^[a-z_][a-z0-9_]*$", word):
+                continue
+            if len(d.split()) > 1:
+                cols[word] = d
+        out[table] = cols
+    return out
+
+
+def foreign_keys() -> dict[str, list[tuple[str, str]]]:
+    """tablo -> [(sütun, hedef tablo)] (yalnız public şeması)."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for table, cols in _column_defs().items():
+        out[table] = [
+            (c, m.group(1)) for c, d in cols.items() if (m := re.search(r"references public\.(\w+)\(id\)", d))
+        ]
+    return out
+
+
+def required_columns() -> dict[str, set[str]]:
+    """Varsayılanı olmayan NOT NULL sütunlar (insert'te verilmesi şart)."""
+    return {
+        t: {c for c, d in cols.items() if "not null" in d and " default " not in f" {d} " and "primary key" not in d}
+        for t, cols in _column_defs().items()
+    }
+
+
 def migration_columns() -> dict[str, set[str]]:
     sql = MIGRATION.read_text(encoding="utf-8")
-    out: dict[str, set[str]] = {}
-    for m in re.finditer(r"create table if not exists public\.(\w+) \((.*?)\n\);", sql, flags=re.S):
-        cols = set()
-        for line in m.group(2).splitlines():
-            line = line.strip()
-            word = line.split(" ", 1)[0] if line else ""
-            if not word or word.startswith("--") or word in ("unique", "check", "primary", "constraint"):
-                continue
-            if re.match(r"^[a-z_][a-z0-9_]*$", word) and len(line.split()) > 1:
-                cols.add(word)
-        out[m.group(1)] = cols
+    out: dict[str, set[str]] = {t: set(cols) for t, cols in _column_defs().items()}
     for t in _EXTRA_TABLES:
         assert "add column if not exists extra" in sql
         out[t].add("extra")
@@ -55,10 +92,25 @@ _DEFAULTS = {
 
 
 class _Table(FakeTable):
-    def __init__(self, name: str, columns: set[str]):
+    def __init__(self, name: str, columns: set[str], db: "MarketplacePgFake"):
         super().__init__()
         self.name = name
         self.columns = columns
+        self.db = db
+
+    def _check_constraints(self, row: dict, inserting: bool) -> None:
+        if inserting:
+            missing = {c for c in self.db.required[self.name] if row.get(c) is None}
+            if missing:
+                raise RuntimeError(f'null value in column {sorted(missing)} of relation "{self.name}"')
+        for col, target in self.db.fks.get(self.name, []):
+            val = row.get(col)
+            if val is None:
+                continue
+            if not any(r.get("id") == val for r in self.db.tables[target].rows):
+                raise RuntimeError(
+                    f'insert or update on table "{self.name}" violates foreign key constraint ({col} -> {target})'
+                )
 
     def _normalize(self, row: dict) -> dict:
         unknown = set(row) - self.columns
@@ -72,18 +124,23 @@ class _Table(FakeTable):
             fixed = []
             for r in rows:
                 r = self._normalize(r)
-                if self._op == "insert" or not any(
-                    self._conflict_key(e) == self._conflict_key(r) for e in self.rows
-                ):
+                existing = None
+                if self._op == "upsert":
+                    existing = next((e for e in self.rows if self._conflict_key(e) == self._conflict_key(r)), None)
+                if existing is None:
                     if "id" in self.columns:
                         r.setdefault("id", str(uuid.uuid4()))
                     for col, fn in _DEFAULTS.items():
                         if col in self.columns:
                             r.setdefault(col, fn())
+                    self._check_constraints(r, inserting=True)
+                else:
+                    self._check_constraints({**existing, **r}, inserting=False)
                 fixed.append(r)
             self._payload = fixed
         elif self._op == "update" and isinstance(self._payload, dict):
             self._payload = self._normalize(self._payload)
+            self._check_constraints(self._payload, inserting=False)
         return super().execute()
 
 
@@ -91,7 +148,9 @@ class MarketplacePgFake(FakeSupabase):
     def __init__(self) -> None:
         super().__init__()
         cols = migration_columns()
-        self.tables = {name: _Table(name, c) for name, c in cols.items()}
+        self.fks = foreign_keys()
+        self.required = required_columns()
+        self.tables = {name: _Table(name, c, self) for name, c in cols.items()}
         self.tables["payment_webhook_events"].unique_on = ("provider", "provider_event_id")
         # Migration'daki varsayılan küresel komisyon kuralı.
         self.tables["commission_rules"].rows.append(

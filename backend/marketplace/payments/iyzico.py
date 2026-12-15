@@ -2,14 +2,18 @@
 iyzico Pazaryeri (Marketplace) Ödeme & Havuz Adaptörü (IYZWSv2).
 
 Ortam değişkenleri:
-  - IYZICO_API_KEY
-  - IYZICO_SECRET_KEY
-  - IYZICO_BASE_URL (varsayılan: https://sandbox-api.iyzipay.com)
-  - IYZICO_WEBHOOK_SECRET
+  - IYZICO_API_KEY, IYZICO_SECRET_KEY
+  - IYZICO_BASE_URL (varsayılan: https://sandbox-api.iyzipay.com; canlı: https://api.iyzipay.com)
+  - MARKETPLACE_PUBLIC_API_URL: iyzico'nun ödeme sonrası POST edeceği backend kökü (ör. https://rebiovil.com/api)
+
+Ödeme sonucu: iyzico, ödeme sayfasından sonra `callbackUrl`'e yalnız `token` POST eder. Sonuç her zaman sunucudan
+`checkoutform/auth/ecom/detail` ile sorulur; tutar ve sepet numarası siparişle karşılaştırılır. Bu yüzden imzalı bir
+"ödendi" bildirimi beklenmez ve genel `/webhooks/marketplace/payment` ucu iyzico için kullanılmaz.
 
 Kullanılan iyzico Pazaryeri uçları:
   - POST /onboarding/submerchant
   - POST /payment/iyzipos/checkoutform/initialize/auth/ecom
+  - POST /payment/iyzipos/checkoutform/auth/ecom/detail
   - POST /payment/iyzipos/item/approve
   - POST /payment/iyzipos/item/disapprove
   - POST /payment/refund
@@ -29,6 +33,7 @@ import httpx
 
 from marketplace.payments.base import (
     ApprovalResult,
+    CheckoutRetrieveResult,
     CheckoutSessionResult,
     RefundResult,
     SplitBasketItem,
@@ -40,6 +45,22 @@ def _format_try(minor: int) -> str:
     return f"{minor / 100:.2f}"
 
 
+def _to_minor(value: Any) -> int:
+    from decimal import ROUND_HALF_UP, Decimal
+
+    return int((Decimal(str(value)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+CALLBACK_PATH = "/webhooks/marketplace/iyzico/callback"
+
+
+def callback_url() -> str:
+    base = os.getenv("MARKETPLACE_PUBLIC_API_URL", "").strip().rstrip("/")
+    if not base.startswith("https://"):
+        raise RuntimeError("MARKETPLACE_PUBLIC_API_URL (https) tanımlı değil.")
+    return f"{base}{CALLBACK_PATH}"
+
+
 class IyzicoMarketplaceProvider:
     name = "iyzico"
 
@@ -47,7 +68,6 @@ class IyzicoMarketplaceProvider:
         self.api_key = os.getenv("IYZICO_API_KEY", "").strip()
         self.secret_key = os.getenv("IYZICO_SECRET_KEY", "").strip()
         self.base_url = os.getenv("IYZICO_BASE_URL", "https://sandbox-api.iyzipay.com").strip().rstrip("/")
-        self.webhook_secret = os.getenv("IYZICO_WEBHOOK_SECRET", "").strip() or self.secret_key
 
     def _require_credentials(self) -> None:
         if not self.api_key or not self.secret_key:
@@ -118,6 +138,10 @@ class IyzicoMarketplaceProvider:
         currency: str,
         return_url: str,
     ) -> CheckoutSessionResult:
+        if not buyer_email:
+            raise RuntimeError("Alıcı e-postası yok (iyzico makbuzu bu adrese gider).")
+        if sum(i.gross_price_minor for i in basket_items) != int(grand_total_minor):
+            raise RuntimeError("Sepet kalemlerinin toplamı ödenecek tutara eşit değil.")
         parts = (buyer_name or "Rebi Kullanici").strip().split(" ", 1)
         first_name = parts[0]
         last_name = parts[1] if len(parts) > 1 else "Kullanici"
@@ -146,13 +170,15 @@ class IyzicoMarketplaceProvider:
             "currency": currency or "TRY",
             "basketId": order_no,
             "paymentGroup": "PRODUCT",
-            "callbackUrl": return_url,
+            # iyzico sonucu tarayıcı üzerinden backend'e POST eder; kullanıcı oradan `return_url`'e yönlendirilir.
+            "callbackUrl": callback_url(),
             "buyer": {
                 "id": user_id,
                 "name": first_name,
                 "surname": last_name,
                 "gsmNumber": buyer_phone or "+905000000000",
-                "email": buyer_email or "musteri@rebiovil.com",
+                "email": buyer_email,
+                # T.C. kimlik no toplanmıyor; iyzico bu durumda 11 haneli yer tutucuyu kabul eder.
                 "identityNumber": "11111111111",
                 "registrationAddress": addr_line,
                 "ip": buyer_ip or "127.0.0.1",
@@ -184,6 +210,36 @@ class IyzicoMarketplaceProvider:
             checkout_url=url,
             item_transaction_ids={},
             auto_paid_in_sandbox=False,
+        )
+
+    def retrieve_checkout(self, *, token: str, conversation_id: str) -> CheckoutRetrieveResult:
+        data = self._post(
+            "/payment/iyzipos/checkoutform/auth/ecom/detail",
+            {"locale": "tr", "conversationId": conversation_id, "token": token},
+        )
+        payment_status = str(data.get("paymentStatus") or "").upper()
+        fraud = data.get("fraudStatus")
+        if payment_status == "SUCCESS" and fraud in (1, "1", None):
+            status = "paid"
+        elif payment_status == "SUCCESS" and fraud in (0, "0"):
+            status = "pending"  # iyzico sahtekârlık incelemesinde; sonuç bildirimle gelir
+        elif payment_status in ("FAILURE",) or fraud in (-1, "-1"):
+            status = "failed"
+        else:
+            status = "pending"
+        tx_map = {
+            str(t.get("itemId")): str(t.get("paymentTransactionId"))
+            for t in (data.get("itemTransactions") or [])
+            if t.get("itemId") and t.get("paymentTransactionId")
+        }
+        return CheckoutRetrieveResult(
+            status=status,
+            paid_minor=_to_minor(data.get("paidPrice") or 0),
+            currency=str(data.get("currency") or ""),
+            basket_id=str(data.get("basketId") or ""),
+            provider_payment_id=str(data.get("paymentId") or token),
+            item_transaction_ids=tx_map,
+            detail=f"{payment_status}/{fraud}",
         )
 
     def approve_item(self, *, provider_transaction_id: str) -> ApprovalResult:
@@ -227,7 +283,5 @@ class IyzicoMarketplaceProvider:
         )
 
     def verify_webhook(self, raw_body: bytes, signature: str) -> bool:
-        if not self.webhook_secret or not signature:
-            return False
-        expected = hmac.new(self.webhook_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-        return hmac.compare_digest(expected, signature.strip())
+        """iyzico için imzalı genel bildirim kabul edilmez; sonuç `retrieve_checkout` ile sunucudan sorulur."""
+        return False
