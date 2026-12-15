@@ -1,0 +1,78 @@
+"""Geliştirme ve test ortamları için tam işlevli Mock Pazaryeri Ödeme & Havuz Adaptörü."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import uuid
+
+from marketplace.payments.base import (
+    ApprovalResult,
+    CheckoutSessionResult,
+    RefundResult,
+    SplitBasketItem,
+    SubMerchantPayload,
+)
+
+
+class MockMarketplacePaymentProvider:
+    name = "mock"
+
+    def __init__(self) -> None:
+        self._webhook_secret = os.getenv("MARKETPLACE_MOCK_WEBHOOK_SECRET", "rebi-mock-webhook-secret")
+
+    def create_sub_merchant(self, payload: SubMerchantPayload) -> str:
+        short = hashlib.sha256(f"{payload.merchant_id}:{payload.tax_no}".encode("utf-8")).hexdigest()[:16]
+        return f"mock_sm_{short}"
+
+    def init_checkout(
+        self,
+        *,
+        order_id: str,
+        order_no: str,
+        user_id: str,
+        buyer_name: str,
+        buyer_email: str,
+        buyer_phone: str,
+        buyer_ip: str,
+        shipping_address: dict,
+        basket_items: list[SplitBasketItem],
+        grand_total_minor: int,
+        currency: str,
+        return_url: str,
+    ) -> CheckoutSessionResult:
+        payment_id = f"mock_pay_{uuid.uuid4().hex[:16]}"
+        tx_map = {item.item_id: f"mock_tx_{uuid.uuid4().hex[:12]}" for item in basket_items}
+        sep = "&" if "?" in return_url else "?"
+        checkout_url = f"{return_url}{sep}mock_payment_id={payment_id}&order_no={order_no}"
+        return CheckoutSessionResult(
+            provider=self.name,
+            provider_payment_id=payment_id,
+            checkout_url=checkout_url,
+            item_transaction_ids=tx_map,
+            auto_paid_in_sandbox=False,
+        )
+
+    def approve_item(self, *, provider_transaction_id: str) -> ApprovalResult:
+        return ApprovalResult(ok=True, provider_transaction_id=provider_transaction_id, detail="mock_approved")
+
+    def disapprove_item(self, *, provider_transaction_id: str) -> ApprovalResult:
+        return ApprovalResult(ok=True, provider_transaction_id=provider_transaction_id, detail="mock_disapproved")
+
+    def refund_item(self, *, provider_transaction_id: str, amount_minor: int, currency: str = "TRY") -> RefundResult:
+        return RefundResult(
+            ok=True,
+            provider_refund_id=f"mock_ref_{uuid.uuid4().hex[:12]}",
+            refunded_minor=int(amount_minor),
+            detail="mock_refunded",
+        )
+
+    def sign_webhook(self, raw_body: bytes) -> str:
+        return hmac.new(self._webhook_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+
+    def verify_webhook(self, raw_body: bytes, signature: str) -> bool:
+        if not signature:
+            return False
+        expected = self.sign_webhook(raw_body)
+        return hmac.compare_digest(expected, signature.strip())

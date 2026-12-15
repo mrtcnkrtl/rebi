@@ -1889,6 +1889,11 @@ async def root():
             "/store/products",
             "/store/quote",
             "/store/checkout",
+            "/marketplace/products",
+            "/marketplace/routine-basket",
+            "/marketplace/quote",
+            "/marketplace/checkout",
+            "/merchant/apply",
             "/health",
         ],
     }
@@ -2077,6 +2082,11 @@ def store_checkout(request: Request, req: StoreCheckoutRequest):
     if not is_safe_redirect(url):
         raise HTTPException(status_code=502, detail="Ödeme sayfası geçersiz.")
     return {"checkout_url": url, "open": True}
+
+
+from marketplace.router import router as marketplace_router  # noqa: E402
+
+app.include_router(marketplace_router)
 
 
 def _gemini_status() -> str:
