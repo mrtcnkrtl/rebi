@@ -29,3 +29,6 @@ supabase/.temp/
 
 # Düzenleyici (JetBrains / Android Studio) ayarları
 .idea/
+
+__pycache__/
+*.pyc
