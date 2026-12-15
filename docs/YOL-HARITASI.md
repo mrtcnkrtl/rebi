@@ -87,14 +87,21 @@ yalnız cihazda ortaya çıkar.
 
 ### Faz 4 — Mağaza yayını ve içerik onayı (Sen + Kod)
 
-| # | İş | Kim |
-|---|---|---|
-| 4.1 | Play: 1.3.0+26 yüklendi mi / yayında mı teyit; inceleyici için güncel demo hesap ("Oturum açma bilgileri") | Sen |
-| 4.2 | App Store: aynı sürüm + ilk abonelikler sürümle birlikte incelemeye; abonelik ekranı inceleme görselleri | Sen (Abdullah Emre) |
-| 4.3 | AdMob uygulamalarını mağaza girişlerine bağla | Sen |
-| 4.4 | Cilt yolculuğunun 13 yeni bölümü **dermatolog okuması** | Sen/uzman |
-| 4.5 | "Balsam = dudak balsamı" varsayımının müşteriden teyidi | Sen |
-| 4.6 | İngilizce mağaza girişi, iPad/tablet görselleri | Kod üretir, Sen yükler |
+**Kodda hazırlananlar (2026-12-15):** Play tam açıklaması TR + EN 1.3.0'a göre yeniden yazıldı
+(`docs/play-tam-aciklama-{tr,en}.txt`); eski metin "reklam ve izleme yoktur" diyordu, artık yanlıştı. Mağaza varlıkları
+belgesi (`docs/MOBIL-MAGAZA-VARLIKLARI.md`) sürüm, abonelik, reklam, 1.3.0 sürüm notu (TR/EN), gizlilik formları ve
+inceleme notuyla güncellendi. Play telefon seti 10 → 8 görsele indirildi (Play sınırı; betik artık aşan seti üretmez).
+Görseller: `mobile/build/store/framed/{tr,en}/…`, öne çıkan görsel `mobile/build/store/play-feature/…`.
+
+| # | İş | Kim | Nerede |
+|---|---|---|---|
+| 4.1 | **Play beyanlarını reklam/aboneliğe göre düzelt** — Reklam içerir: Evet; Reklam kimliği: Evet (AdMob, paket `AD_ID` içeriyor); Veri güvenliği: cihaz kimliği → reklam + AdMob ile paylaşım, satın alma geçmişi, uygulama etkinliği | Sen | `MOBIL-MAGAZA-VARLIKLARI.md` §5. **Önce bu**: yanlış beyan yeni sürümün reddine yol açar |
+| 4.2 | Play mağaza girişi: TR tam açıklamayı yeni dosyayla değiştir, **İngilizce giriş ekle** (ad, kısa + tam açıklama, 8 görsel, öne çıkan görsel); "Yenilikler" 1.3.0 notu | Sen | §2–§4 |
+| 4.3 | 1.3.0+26 Play'de yüklü/yayında mı teyit et; "Oturum açma bilgileri"ne güncel demo hesap + yeni inceleme notu | Sen (demo hesabı sen açarsın, parola belgeye yazılmaz) | §6 |
+| 4.4 | App Store: 1.3.0 + ilk abonelikler aynı incelemede; App Privacy'ye reklam/izleme; abonelik ekranı inceleme görseli; 10 görsellik set | Abdullah Emre | §4–§5, `MOBIL-ABONELIK.md` |
+| 4.5 | AdMob uygulamalarını yayındaki mağaza girişlerine bağla (`app-ads.txt` hazır) | Sen | AdMob paneli |
+| 4.6 | Cilt yolculuğunun 13 yeni bölümü **dermatolog okuması** | Sen/uzman | `mobile/assets/stories/tr/journey.json` |
+| 4.7 | "Balsam = dudak balsamı" varsayımının müşteriden teyidi | Sen | |
 
 ### Faz 5 — Pazaryeri ve hızlı teslimat (Abdullah Emre'nin dalı; karar gerektirir)
 

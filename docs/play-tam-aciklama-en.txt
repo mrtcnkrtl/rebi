@@ -1,0 +1,59 @@
+Rebi is the skincare assistant that knows your skin and stays with you every day. Tell Rebi about your skin type and goals; it builds your morning and evening routine, helps you keep track of your day and reminds you at the right time.
+
+The hard part of skincare is rarely choosing products: it is doing it consistently. Rebi brings your routine, your daily habits and today's weather into one place, so you see what to do, why, and when at a glance.
+
+HOW TO START
+1. Create an account with email or Google.
+2. Describe your skin type, sensitivities and goals; add a photo if you like.
+3. Your routine is ready: follow it step by step on the Today screen.
+
+PERSONAL ROUTINE
+• Your morning and evening routine is built for you, with a view for each day of the week.
+• Ask "Why this product?" on any step. Remove a step you won't do, or add your own.
+
+TODAY SCREEN
+• Today's routine is right there: tick off the steps and tap "Done". A weekly strip shows the days you completed.
+• Water, makeup and cleansing, nutrition and sunscreen live in one daily flow.
+• Log water in one tap; mark the days you wear makeup and how you cleansed in the evening.
+
+SKIN JOURNEY WITH REBI
+• Get to know your skin in two-minute chapters: Rebi asks, listens and explains based on your answer.
+• Chapters end with tiny real-life tasks that complete themselves as you follow your routine.
+• A path tailored to your skin concern opens up. No penalties or lives; a weekly rest day protects your streak.
+
+WEATHER-BASED DECISIONS
+• Based on UV, temperature and humidity, Rebi shows which sunscreen, moisturizer or lip balm you need today, and why.
+• Location is optional and only an approximate location is used, for weather and UV.
+
+REMINDERS ON YOUR SCHEDULE
+• Pick your own time window for routine, water, sunscreen, makeup and check-in reminders, and set quiet hours.
+• Answer right from the notification without opening the app: "Done", "I drank" or "In 30 min".
+
+SKIN JOURNAL AND HISTORY
+• Add photos to your skin journal and compare before and after side by side. Photos are optional.
+• Charts for water, sleep, stress and routine; share your weekly summary as an image.
+• A daily check-in adapts your routine to your sleep, stress and how your skin feels.
+
+FINISHED PRODUCTS AND MY SHELF
+• Report a finished product in one tap; it shows as "finished" in your routine, and a few days later Rebi asks whether you restocked.
+
+CHAT WITH REBI
+• Ask skincare questions to an AI assistant that knows today's routine, your water intake and the weather.
+• You get free questions every day.
+
+REBI PLUS (OPTIONAL SUBSCRIPTION)
+• The app is free; the free version shows ads.
+• Plus, Pro and Max plans offer an ad-free experience, more Rebi questions per day and premium themes.
+• Subscriptions are monthly or yearly and can be cancelled anytime from your Google Play account.
+
+MADE FOR EVERY DAY
+• Entries made offline wait on your device and are sent when you are back online.
+• Light and dark mode, large text and screen reader support. Available in English and Turkish.
+
+PRIVACY AND CONTROL
+• Location and photos are optional; you give explicit consent for AI features.
+• You can decline ad personalization.
+• Delete your account permanently from within the app: Me → Account and privacy.
+
+IMPORTANT
+Rebi does not diagnose or treat medical conditions. Its suggestions are general skincare information and do not replace professional advice; AI answers can contain mistakes. See a dermatologist for serious, painful or persistent skin problems.

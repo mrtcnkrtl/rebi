@@ -101,7 +101,8 @@ Map<String, Object> demoPrefs({String lang = 'tr', bool store = false}) => {
         'userName': lang == 'en' ? 'Emma' : 'Ayşe',
         'weather': routineFixture['weather'],
         'flowDebug': store ? _storeFlowDebug(lang) : routineFixture['flow_debug'],
-        'acceptedAt': DateTime.now().millisecondsSinceEpoch - 3 * 86400000,
+        // Mağaza görsellerinde gün 2026-10-10 sabittir: takip ondan önce başlamış olmalı (yoksa "Bu hafta" şeridi boş).
+        'acceptedAt': store ? DateTime(2026, 9, 1).millisecondsSinceEpoch : DateTime.now().millisecondsSinceEpoch - 3 * 86400000,
       }),
     };
 
@@ -111,7 +112,19 @@ FakeBackend demoBackend({String lang = 'tr', bool store = false}) {
   final en = lang == 'en';
   final b = FakeBackend();
   final plan = contractJson('today_plan');
-  b.todayPlan = {...plan, 'user_id': testUserId, 'log_date': '2026-10-10', 'routine': routine, 'has_routine': true};
+  b.todayPlan = {
+    ...plan,
+    'user_id': testUserId,
+    'log_date': '2026-10-10',
+    'routine': routine,
+    'has_routine': true,
+    // Vitrinde düzenli bir hafta: 5 tam gün, bir akşam kaçmış, bugün sabah sürüyor.
+    if (store)
+      'week': [
+        for (var d = 4; d <= 10; d++)
+          {'log_date': '2026-10-${d.toString().padLeft(2, '0')}', 'morning': d < 10, 'evening': d < 10 && d != 7},
+      ],
+  };
   b.waterMl = 750;
   // Rafım: rutindeki güneş kremi bitti, bir de rutin dışı ürün.
   b.productsOut = [
