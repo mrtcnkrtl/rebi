@@ -95,7 +95,7 @@ Görseller: `mobile/build/store/framed/{tr,en}/…`, öne çıkan görsel `mobil
 
 | # | İş | Kim | Nerede |
 |---|---|---|---|
-| 4.1 | **Play beyanlarını reklam/aboneliğe göre düzelt** — Reklam içerir: Evet; Reklam kimliği: Evet (AdMob, paket `AD_ID` içeriyor); Veri güvenliği: cihaz kimliği → reklam + AdMob ile paylaşım, satın alma geçmişi, uygulama etkinliği | Sen | `MOBIL-MAGAZA-VARLIKLARI.md` §5. **Önce bu**: yanlış beyan yeni sürümün reddine yol açar |
+| 4.1 | **Play beyanlarını reklam/aboneliğe göre düzelt** — Reklam içerir: Evet; Reklam kimliği: Evet (AdMob, paket `AD_ID` içeriyor); Veri güvenliği: cihaz kimliği → reklam + AdMob ile paylaşım, satın alma geçmişi, uygulama etkinliği | ✅ | 2026-12-15 Konsol'da kontrol edildi: üçü de 17 Kas 2026'da doğru doldurulmuş. Bekleyen **Konum izinleri** beyanı eski paketlerdeki `ACCESS_FINE_LOCATION` yüzünden; aade2ae'de kaldırıldı → beyan **gönderilmeyecek**, 1.3.0 (26) yüklenince kalkar (son tarih 28 Oca 2027) |
 | 4.2 | Play mağaza girişi: TR tam açıklamayı yeni dosyayla değiştir, **İngilizce giriş ekle** (ad, kısa + tam açıklama, 8 görsel, öne çıkan görsel); "Yenilikler" 1.3.0 notu | Sen | §2–§4 |
 | 4.3 | 1.3.0+26 Play'de yüklü/yayında mı teyit et; "Oturum açma bilgileri"ne güncel demo hesap + yeni inceleme notu | Sen (demo hesabı sen açarsın, parola belgeye yazılmaz) | §6 |
 | 4.4 | App Store: 1.3.0 + ilk abonelikler aynı incelemede; App Privacy'ye reklam/izleme; abonelik ekranı inceleme görseli; 10 görsellik set | Abdullah Emre | §4–§5, `MOBIL-ABONELIK.md` |

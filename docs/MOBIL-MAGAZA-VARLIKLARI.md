@@ -105,6 +105,10 @@ Veri tablosu ve işleyiciler [`MOBIL-YAYIN.md` §8](MOBIL-YAYIN.md)'dedir ve `Pr
   (Cilt yolculuğu analitiği) → Uygulama etkinliği.
 - **App Store → App Privacy:** Identifiers → Device ID (Third-Party Advertising, **Used for Tracking**), Usage Data →
   Advertising Data, Purchases → Purchase History (App Functionality). ATT izni istendiği için izleme beyanı şarttır.
+- **2026-12-15 Konsol kontrolü:** Reklam, Reklam kimliği ve Veri güvenliği (paylaşılan: yaklaşık konum, uygulama
+  işlemleri, cihaz kimlikleri → reklam; toplanan: ad, e-posta, kimlikler, işlem geçmişi, mesajlar, fotoğraflar, sağlık,
+  kilitlenme/teşhis, uygulama etkinliği; silme bağlantısı `/destek`) güncel. "Konum izinleri" beyanı istenirse
+  **doldurmayın**: neden eski paketlerdeki `ACCESS_FINE_LOCATION`; 1.3.0'da yalnız yaklaşık konum var, paket yüklenince kalkar.
 - Mağaza metninde "Reklam ve izleme yoktur" geçmemeli (eski metinde vardı, 2026-12-15'te kaldırıldı).
 
 ## 6. İnceleme notu (yapıştırılacak)
