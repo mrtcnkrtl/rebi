@@ -2084,9 +2084,12 @@ def store_checkout(request: Request, req: StoreCheckoutRequest):
     return {"checkout_url": url, "open": True}
 
 
-from marketplace.router import router as marketplace_router  # noqa: E402
+from marketplace.config import marketplace_enabled  # noqa: E402
 
-app.include_router(marketplace_router)
+if marketplace_enabled():
+    from marketplace.router import router as marketplace_router
+
+    app.include_router(marketplace_router)
 
 
 def _gemini_status() -> str:

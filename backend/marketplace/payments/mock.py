@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import secrets
 import uuid
 
 from marketplace.payments.base import (
@@ -16,11 +17,15 @@ from marketplace.payments.base import (
 )
 
 
+# Depo herkese açık: sabit bir varsayılan anahtar herkesin geçerli imza üretmesine yol açar.
+_PROCESS_SECRET = secrets.token_hex(32)
+
+
 class MockMarketplacePaymentProvider:
     name = "mock"
 
     def __init__(self) -> None:
-        self._webhook_secret = os.getenv("MARKETPLACE_MOCK_WEBHOOK_SECRET", "rebi-mock-webhook-secret")
+        self._webhook_secret = os.getenv("MARKETPLACE_MOCK_WEBHOOK_SECRET", "").strip() or _PROCESS_SECRET
 
     def create_sub_merchant(self, payload: SubMerchantPayload) -> str:
         short = hashlib.sha256(f"{payload.merchant_id}:{payload.tax_no}".encode("utf-8")).hexdigest()[:16]

@@ -78,6 +78,7 @@ from marketplace.payments import (
     SubMerchantPayload,
     get_payment_provider,
 )
+from marketplace.config import is_allowed_return_url
 from marketplace.repository import InMemoryMarketplaceRepository
 
 
@@ -595,12 +596,14 @@ class MarketplaceService:
                 422,
                 "sales_contract_required",
             )
-        if not req.return_url.startswith("https://"):
-            raise MarketplaceError("Dönüş adresi yalnızca HTTPS olabilir.", 400, "invalid_return_url")
+        if not is_allowed_return_url(req.return_url):
+            raise MarketplaceError("Geçersiz dönüş adresi.", 400, "invalid_return_url")
 
         # Idempotency kontrolü: aynı anahtarla ikinci kez sipariş açılmaz.
         existing = self.repo.get_order_by_idempotency(req.idempotency_key)
         if existing:
+            if str(existing.get("user_id")) != str(req.user_id):
+                raise MarketplaceError("Bu sipariş anahtarı kullanılamaz.", 409, "idempotency_conflict")
             return {
                 "order": existing,
                 "sub_orders": self.repo.list_sub_orders(order_id=existing["id"]),

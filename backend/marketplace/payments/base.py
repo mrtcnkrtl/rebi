@@ -99,9 +99,21 @@ def register_payment_provider(name: str, factory: Callable[[], MarketplacePaymen
     _REGISTRY[name.strip().lower()] = factory
 
 
+class PaymentProviderUnavailable(RuntimeError):
+    """Ödeme sağlayıcısı yapılandırılmamış ya da bu ortamda kullanılamaz (uçlar 503 döner)."""
+
+
 def get_payment_provider(name: Optional[str] = None) -> MarketplacePaymentProvider:
-    chosen = (name or os.getenv("MARKETPLACE_PAYMENT_PROVIDER") or "mock").strip().lower()
+    from marketplace.config import mock_payments_allowed
+
+    chosen = (name or os.getenv("MARKETPLACE_PAYMENT_PROVIDER") or "").strip().lower()
+    if not chosen:
+        if not mock_payments_allowed():
+            raise PaymentProviderUnavailable("Pazaryeri ödeme sağlayıcısı yapılandırılmamış.")
+        chosen = "mock"
+    if chosen == "mock" and not mock_payments_allowed():
+        raise PaymentProviderUnavailable("Sahte ödeme sağlayıcısı yalnız geliştirme ortamında kullanılabilir.")
     factory = _REGISTRY.get(chosen)
     if factory is None:
-        raise RuntimeError(f"Bilinmeyen pazaryeri ödeme sağlayıcısı: {chosen}")
+        raise PaymentProviderUnavailable(f"Bilinmeyen pazaryeri ödeme sağlayıcısı: {chosen}")
     return factory()

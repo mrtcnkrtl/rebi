@@ -11,6 +11,7 @@ FastAPI Pazaryeri Router'ı.
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 from typing import Optional
@@ -42,6 +43,7 @@ from marketplace.models import (
     RoutineBasketRequest,
     SubOrderDecisionRequest,
 )
+from marketplace.payments.base import PaymentProviderUnavailable
 from marketplace.repository import get_marketplace_repo
 from marketplace.service import MarketplaceError, MarketplaceService
 from rate_limit import LIMIT_STORE, LIMIT_STORE_CHECKOUT, get_client_ip, rate_limit_dependency
@@ -58,6 +60,11 @@ def _handle(fn):
         return fn()
     except MarketplaceError as exc:
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.message})
+    except PaymentProviderUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "payments_unavailable", "message": "Ödeme şu an kullanılamıyor."},
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -66,7 +73,7 @@ def _enforce_admin(request: Request) -> str:
     """Admin işlemleri fail-closed korunur (JWT rolü, ADMIN_USER_IDS veya X-Admin-Key)."""
     admin_key = os.getenv("MARKETPLACE_ADMIN_KEY", "").strip()
     supplied_key = (request.headers.get("X-Admin-Key") or "").strip()
-    if admin_key and supplied_key and supplied_key == admin_key:
+    if admin_key and supplied_key and hmac.compare_digest(supplied_key.encode(), admin_key.encode()):
         return "admin_key"
 
     if not jwt_auth_enabled():
@@ -251,8 +258,15 @@ def marketplace_create_review(request: Request, req: ProductReviewCreateRequest)
     dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
 )
 def merchant_apply(request: Request, req: MerchantApplicationRequest):
-    payload = decode_supabase_jwt_payload(request)
-    actor = str((payload or {}).get("sub") or req.owner_user_id or "") or None
+    if jwt_auth_enabled():
+        payload = decode_supabase_jwt_payload(request)
+        actor = str((payload or {}).get("sub") or "")
+        if not actor:
+            raise HTTPException(status_code=401, detail="Satıcı başvurusu için oturum gerekli.")
+    elif insecure_auth_allowed():
+        actor = str(req.owner_user_id or "") or None
+    else:
+        raise HTTPException(status_code=503, detail="Sunucu kimlik doğrulaması yapılandırılmamış.")
     return _handle(lambda: {"merchant": _service().apply_merchant(req, actor_user_id=actor)})
 
 
@@ -423,7 +437,11 @@ def webhook_marketplace_payment(
     x_marketplace_signature: str = Header(default=""),
 ):
     svc = _service()
-    if not svc.payment_provider.verify_webhook(raw_body, x_marketplace_signature):
+    try:
+        provider = svc.payment_provider
+    except PaymentProviderUnavailable:
+        raise HTTPException(status_code=503, detail="Ödeme sağlayıcısı yapılandırılmamış.")
+    if not provider.verify_webhook(raw_body, x_marketplace_signature):
         raise HTTPException(status_code=401, detail="Geçersiz webhook imzası.")
     try:
         data = json.loads(raw_body.decode("utf-8"))

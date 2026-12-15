@@ -12,6 +12,8 @@ os.environ.setdefault(
 )
 # Şema testleri /openapi.json okur; üretimde dokümantasyon kapalıdır.
 os.environ.setdefault("API_DOCS_ENABLED", "1")
+# Pazaryeri canlıda varsayılan kapalı; testler açık modda çalışır.
+os.environ.setdefault("MARKETPLACE_ENABLED", "1")
 
 from main import app
 

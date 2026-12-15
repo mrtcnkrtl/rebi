@@ -182,18 +182,20 @@ def test_cosmetic_compliance_iban_ean13_drug_and_expiry():
 
 
 def test_pharmacy_merchant_application_rejected_at_api(client):
-    res = client.post(
-        "/merchant/apply",
-        json={
-            "slug": "moda-eczanesi",
-            "display_name": "Moda Eczanesi",
-            "legal_name": "Moda Eczanesi",
-            "tax_no": "1234567890",
-            "tax_office": "Kadıköy",
-            "iban": VALID_TR_IBAN,
-            "contact_email": "info@moda.test",
-        },
-    )
+    body = {
+        "slug": "moda-eczanesi",
+        "display_name": "Moda Eczanesi",
+        "legal_name": "Moda Eczanesi",
+        "tax_no": "1234567890",
+        "tax_office": "Kadıköy",
+        "iban": VALID_TR_IBAN,
+        "contact_email": "info@moda.test",
+        "owner_user_id": "victim-user",
+    }
+    # Oturumsuz başvuru (gövdedeki owner_user_id ile başkası adına) kabul edilmez.
+    assert client.post("/merchant/apply", json=body).status_code == 401
+
+    res = client.post("/merchant/apply", json=body, headers=_auth_header("pharmacy-owner"))
     assert res.status_code == 422
     assert res.json()["detail"]["code"] == "pharmacy_prohibited_6197"
 
@@ -383,6 +385,8 @@ def test_e2e_split_order_courier_pin_cargo_escrow_and_verified_review(client):
                 "lng": 29.0310,
             },
             "return_url": "https://rebiovil.com/siparis",
+            "pre_info_accepted": True,
+            "distance_contract_accepted": True,
             "idempotency_key": "idem-self-buy-001",
         },
         headers=_auth_header("seller-1"),
@@ -406,6 +410,8 @@ def test_e2e_split_order_courier_pin_cargo_escrow_and_verified_review(client):
             "lng": 29.0310,
         },
         "return_url": "https://rebiovil.com/siparis-tamam",
+        "pre_info_accepted": True,
+        "distance_contract_accepted": True,
         "idempotency_key": "idem-order-0001",
         "ambient_temp_c": 32.0,
     }
@@ -420,6 +426,15 @@ def test_e2e_split_order_courier_pin_cargo_escrow_and_verified_review(client):
     assert ch1_replay.status_code == 200
     assert ch1_replay.json()["idempotent_replay"] is True
     assert ch1_replay.json()["order"]["id"] == ch1_data["order"]["id"]
+
+    # Başka kullanıcı aynı anahtarla gelirse ilk siparişi (adresiyle) göremez.
+    ch1_stolen = client.post(
+        "/marketplace/checkout",
+        json={**checkout_body, "user_id": "buyer-2"},
+        headers=_auth_header("buyer-2"),
+    )
+    assert ch1_stolen.status_code == 409
+    assert "Bahariye" not in ch1_stolen.text
 
     # Atomik stok yarışı: Alıcı 2 aynı son 1 ürünü almaya kalkarsa engellenir!
     ch2 = client.post(
@@ -628,6 +643,8 @@ def test_partial_merchant_rejection_reverses_ledger_and_restores_stock(client):
                 "address_line": "Barbaros Bulvarı No: 8",
             },
             "return_url": "https://rebiovil.com/siparis",
+            "pre_info_accepted": True,
+            "distance_contract_accepted": True,
             "idempotency_key": "idem-partial-001",
         },
         headers=_auth_header("buyer-partial"),
@@ -686,6 +703,8 @@ def test_6502_hygiene_seal_rule_and_counterfeit_auto_freeze(client):
                 "address_line": "Alsancak Mah. 1453 Sk. No: 7",
             },
             "return_url": "https://rebiovil.com/siparis",
+            "pre_info_accepted": True,
+            "distance_contract_accepted": True,
             "idempotency_key": "idem-dispute-001",
         },
         headers=_auth_header("buyer-dispute"),

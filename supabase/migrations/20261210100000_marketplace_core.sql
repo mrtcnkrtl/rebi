@@ -139,6 +139,7 @@ create table if not exists public.merchant_branches (
 create or replace function public.marketplace_sync_branch_location()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.location := extensions.st_setsrid(extensions.st_makepoint(new.lng::double precision, new.lat::double precision), 4326)::extensions.geography;
@@ -609,6 +610,7 @@ create index if not exists ledger_entries_sub_order_idx on public.ledger_entries
 create or replace function public.marketplace_prevent_ledger_mutation()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   raise exception 'ledger_entries is append-only; write a reversing journal entry instead.';
@@ -736,3 +738,16 @@ select 'Varsayılan 3P Kozmetik Komisyonu (%15)', 1000, 1500, 0, true
 where not exists (
   select 1 from public.commission_rules where priority = 1000 and merchant_id is null and brand_id is null
 );
+
+-- -----------------------------------------------------------------------------
+-- Stok fonksiyonları yalnız backend'e (service_role) açık.
+-- SECURITY DEFINER fonksiyonlar Postgres'te varsayılan olarak PUBLIC'e EXECUTE verir; Supabase REST
+-- (/rest/v1/rpc/...) üzerinden anon anahtarla çağrılıp stok kilitlenebilir ya da düşürülebilirdi.
+-- -----------------------------------------------------------------------------
+revoke execute on function public.marketplace_reserve_stock(uuid, uuid, text, integer, integer)
+  from public, anon, authenticated;
+revoke execute on function public.marketplace_consume_reservation(text) from public, anon, authenticated;
+revoke execute on function public.marketplace_release_reservation(text) from public, anon, authenticated;
+grant execute on function public.marketplace_reserve_stock(uuid, uuid, text, integer, integer) to service_role;
+grant execute on function public.marketplace_consume_reservation(text) to service_role;
+grant execute on function public.marketplace_release_reservation(text) to service_role;

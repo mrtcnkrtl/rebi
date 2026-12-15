@@ -197,8 +197,8 @@ class MarketplaceCheckoutRequest(BaseModel):
     return_url: str = Field(min_length=8, max_length=2000)
     idempotency_key: str = Field(min_length=8, max_length=128)
     sales_contract_version: str = Field(default="marketplace-v1")
-    pre_info_accepted: bool = True
-    distance_contract_accepted: bool = True
+    pre_info_accepted: bool = False
+    distance_contract_accepted: bool = False
     ambient_temp_c: Optional[float] = None
     is_rebi_plus: bool = False
 
