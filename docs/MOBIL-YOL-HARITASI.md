@@ -237,8 +237,9 @@ Bugün düğme sadece günlük olay yazıyor. Önerim "Rafım" mantığı:
 - **E3 (akıllı susma):** planın hatırlatıcıları, bekleyen kayıtlar dahil güncel ilerlemeye göre süzülür (hedefi dolan su, yapılan rutin, cevaplanan
   soru için bildirim kalmaz; "makyaj yaptım" denince temizleme hatırlatıcısı eklenir). Bildirim düğmesiyle kaydedilen iş plana **hemen** işlenir ve
   panele yansır. Uygulama **kapalıyken** düğmeye basılırsa su hedefi dolunca/ günlük SPF sınırında o günün kalan bildirimleri iptal edilir
-  (günün kalan miktarı diskte tutulur). *Sınır:* uygulama kapalıyken yerel modda "makyaj yaptım" düğmesine basılırsa temizleme bildirimi, uygulama
-  bir kez daha açılana kadar kurulmaz (push modunda sunucu bunu kendisi yapar).
+  (günün kalan miktarı diskte tutulur). Uygulama kapalıyken yerel modda "makyaj yaptım" düğmesine basılırsa temizleme bildirimi, plan kurulurken
+  diske yazılan hazır metinle arka planda kurulur (`core/makeup_follow_up.dart`, 2026-12-15; yalnız Android — iOS düğmesi uygulamayı açar).
+  Push modunda sunucu bunu kendisi yapar.
 - **E4 (push + yerel):** çift bildirim kuralı netleşti ve sunucu desteğe bağlandı: push yalnızca FCM açık **ve** `dispatch_alive` iken; aksi halde
   yerel (bkz. `docs/MOBIL-API.md` → Cihaz kaydı). `FIREBASE_ENABLED=true` + Firebase dosyaları + `PUSH_DISPATCH_SECRET` hâlâ sende.
 - **E5 (eylemler):** cihaz senaryosu `docs/MOBIL-BILDIRIM-TEST.md`; arka plan izolatı kodda hazır, **telefonda denenmedi**.

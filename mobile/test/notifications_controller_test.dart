@@ -5,6 +5,7 @@ import 'package:rebi/core/api.dart';
 import 'package:rebi/core/demo_user.dart';
 import 'package:rebi/core/event_outbox.dart';
 import 'package:rebi/core/local_store.dart';
+import 'package:rebi/core/makeup_follow_up.dart';
 import 'package:rebi/core/privacy_storage.dart';
 import 'package:rebi/core/notification_prefs.dart';
 import 'package:rebi/core/today_plan.dart';
@@ -108,6 +109,11 @@ void main() {
       expect(today.single.title, 'Akşam rutini', reason: 'Türkçede sunucu metni');
       expect(today.single.at, DateTime(2026, 10, 10, 21));
       expect(notifier.scheduled.where((n) => n.at.day == 11), isNotEmpty, reason: 'yarının koşulsuz hatırlatıcıları');
+
+      final followUp = MakeupFollowUpStore.read(userId: testUserId, day: '2026-10-10');
+      expect(followUp, isNotNull, reason: 'uygulama kapalıyken "makyaj yaptım" için hazır temizleme bildirimi');
+      expect(followUp!.title, isNotEmpty);
+      expect(followUp.actions, isNotEmpty);
     });
 
     test('izin reddedilirse hiçbir şey kurulmaz, kayıt yapılmaz ve öneri susar', () async {

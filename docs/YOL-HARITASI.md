@@ -76,14 +76,14 @@ yalnız cihazda ortaya çıkar.
 
 ### Faz 3 — Bilinen kod borçları (Kod, 1–2 gün)
 
-| # | İş |
-|---|---|
-| 3.1 | Erişilebilirlik: `excludeSemantics` + dokunma eylemi olmayan kalıp sohbet, giriş, Bugün başlığı ve analiz ekranlarında da düzeltilsin (yolculukta yapıldı) |
-| 3.2 | Uygulama kapalıyken bildirimden "makyaj yaptım" → akşam temizleme hatırlatması kurulmuyor |
-| 3.3 | Birleşmeden kalan kullanılmayan çeviri anahtarları (`mobileCheckinForm.*`, `mobileMisc.*`) temizliği + yinelenen anahtar denetimi |
-| 3.4 | `daily_events` büyümesi için özetleme/arşiv (kullanıcı arttıkça ana tablo) |
-| 3.5 | Android manifestte `ACCESS_FINE_LOCATION` → beyan "yaklaşık konum" diyor; kaldırılmalı (`tools:node="remove"`) |
-| 3.6 | Gizlilik/KVKK metni mobil gerçeğe göre güncellensin: ~1 km konum yuvarlama, push cihaz kimliği, Crashlytics, uygulama içi kullanım olayları (yolculuk analitiği), reklam (AdMob) | Metin hukuki onayla (Sen/danışman) |
+| # | İş | Durum |
+|---|---|---|
+| 3.1 | Erişilebilirlik: `excludeSemantics` + dokunma eylemi olmayan kalıp | **Yapılmıştı** (26cf31e, 8 Ara; koruma testi `test/a11y_tap_actions_test.dart`) |
+| 3.2 | Uygulama kapalıyken bildirimden "makyaj yaptım" → akşam temizleme hatırlatması kurulmuyordu | **Yapıldı**: plan kurulurken temizleme bildirimi (saat, metin, düğmeler) gün gün diske yazılır (`core/makeup_follow_up.dart`); arka plan izolatı "Makyaj yaptım"da onu kurar (Android). Telefonda denenmeli |
+| 3.3 | Kullanılmayan çeviri anahtarları + yinelenen anahtar denetimi | **Yapıldı**: tamamen kullanılmayan `mobileCheckinForm` (75 anahtar) silindi (`mobileMisc` kullanılıyor); `test/locale_keys_test.dart` yinelenen anahtarı ve TR/EN farkını yakalar |
+| 3.4 | `daily_events` büyümesi | **Önce ölçüm**: 400 günlük temizlik pg_cron ile canlıda çalışıyor. Özetleme kullanıcı verisi silen, açılışta otomatik uygulanan bir migration olur ve eski olaylara dayanan Rafım'ı etkiler. Supabase SQL Editor'da `scripts/db_checks.sql` (tablo boyutu + kullanıcı başına günlük olay) çalıştırılıp sonuca göre karar verilecek. Kaba tahmin: kullanıcı başına günde ~15 olayla 1.000 kullanıcı ≈ 400 günde ~6 M satır |
+| 3.5 | Android'de `ACCESS_FINE_LOCATION` | **Yapıldı**: `tools:node="remove"` (birleştirilmiş manifestte yok); uygulama zaten `LocationAccuracy.low` istiyor |
+| 3.6 | Gizlilik/KVKK metni mobil gerçeğe göre güncellensin: ~1 km konum yuvarlama, push cihaz kimliği, Crashlytics, uygulama içi kullanım olayları (yolculuk analitiği), reklam (AdMob) | Metin hukuki onayla (Sen/danışman); web ve mobil aynı metni kullanır (`web_sync_test`) |
 
 ### Faz 4 — Mağaza yayını ve içerik onayı (Sen + Kod)
 

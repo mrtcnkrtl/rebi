@@ -1,9 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- API, Supabase ve görseller için ağ erişimi (debug şablonunda vardı; release için de gerekli). -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Analizde hava/UV için konum (yalnızca uygulama açıkken). -->
+    <!-- Analizde hava/UV için yaklaşık konum (yalnızca uygulama açıkken; ~1 km yuvarlanır). Kesin konum istenmez:
+         mağaza beyanı "yaklaşık konum"; bir kütüphane eklerse de birleştirmede çıkarılır. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
     <!-- Hatırlatma bildirimleri: telefon yeniden başlayınca zamanlanmış bildirimler geri kurulur. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
