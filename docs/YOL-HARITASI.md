@@ -105,7 +105,7 @@ Görseller: `mobile/build/store/framed/{tr,en}/…`, öne çıkan görsel `mobil
 
 ### Faz 5 — Pazaryeri ve hızlı teslimat (Abdullah Emre'nin dalı; karar gerektirir)
 
-Dal backend olarak ileri seviyede ve testleri geçiyor, ama "çalışır ürün" olması için şunlar eksik:
+Dal backend olarak ileri seviyede ve testleri geçiyor, ama "çalışır ürün" olması için şunlar eksik. **2026-12-15 kod incelemesi: [`PAZARYERI-INCELEME.md`](PAZARYERI-INCELEME.md)** — 4 engelleyici bulgu (gömülü anahtarlı sahte ödeme varsayılanı, herkese açık stok fonksiyonları, verinin yalnızca bellekte tutulması, iyzico webhook biçimi); bunlar kapanmadan dal `main`'e birleştirilmemeli.
 
 | # | İş | Not |
 |---|---|---|
