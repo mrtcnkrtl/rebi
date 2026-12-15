@@ -44,15 +44,25 @@ from marketplace.models import (
     SubOrderDecisionRequest,
 )
 from marketplace.payments.base import PaymentProviderUnavailable
-from marketplace.repository import get_marketplace_repo
+from marketplace.repository import MarketplaceUnavailable, get_marketplace_repo
 from marketplace.service import MarketplaceError, MarketplaceService
 from rate_limit import LIMIT_STORE, LIMIT_STORE_CHECKOUT, get_client_ip, rate_limit_dependency
 
 router = APIRouter()
 
 
+def _repo():
+    try:
+        return get_marketplace_repo()
+    except MarketplaceUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "marketplace_unavailable", "message": "Pazaryeri şu an kullanılamıyor."},
+        )
+
+
 def _service() -> MarketplaceService:
-    return MarketplaceService(get_marketplace_repo())
+    return MarketplaceService(_repo())
 
 
 def _handle(fn):
@@ -102,7 +112,7 @@ def _enforce_merchant_member(request: Request, merchant_id: str) -> str:
     if not payload or not payload.get("sub"):
         raise HTTPException(status_code=401, detail="Satıcı oturumu gerekli.")
     sub = str(payload["sub"])
-    if not get_marketplace_repo().is_merchant_member(merchant_id, sub):
+    if not _repo().is_merchant_member(merchant_id, sub):
         raise HTTPException(status_code=403, detail="Bu satıcı hesabı üzerinde yetkiniz yok.")
     return sub
 
@@ -206,7 +216,7 @@ def marketplace_checkout(request: Request, req: MarketplaceCheckoutRequest):
 )
 def marketplace_list_orders(request: Request, user_id: str = Query(..., min_length=2)):
     enforce_supabase_user(request, user_id)
-    repo = get_marketplace_repo()
+    repo = _repo()
     orders = repo.list_orders_for_user(user_id)
     return {
         "orders": [
@@ -307,7 +317,7 @@ def merchant_upsert_offer(request: Request, merchant_id: str, req: MerchantOffer
 )
 def merchant_list_sub_orders(request: Request, merchant_id: str):
     _enforce_merchant_member(request, merchant_id)
-    repo = get_marketplace_repo()
+    repo = _repo()
     subs = repo.list_sub_orders(merchant_id=merchant_id)
     return {
         "sub_orders": [

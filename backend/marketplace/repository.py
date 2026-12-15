@@ -489,23 +489,61 @@ class InMemoryMarketplaceRepository:
             )
 
 
-_SINGLETON_REPO: Optional[InMemoryMarketplaceRepository] = None
+class MarketplaceUnavailable(RuntimeError):
+    """Pazaryeri deposu bu ortamda kullanılamaz (uçlar 503 döner)."""
+
+
+_SINGLETON_REPO: Optional[Any] = None
 _REPO_LOCK = threading.Lock()
 
 
-def get_marketplace_repo() -> InMemoryMarketplaceRepository:
-    """Paylaşılan pazaryeri deposunu döndürür; ilk çağrıda Rebi 1P kataloğunu tohumlar."""
+def repo_backend() -> str:
+    """`memory` yalnız geliştirmede (tek işçi, kalıcı değil); canlıda her zaman `supabase`."""
+    from marketplace.config import mock_payments_allowed
+
+    choice = os.getenv("MARKETPLACE_REPO", "").strip().lower()
+    dev = mock_payments_allowed()
+    if choice == "memory" and not dev:
+        raise MarketplaceUnavailable("Bellek deposu canlıda kullanılamaz (çok işçi, kalıcı değil).")
+    if choice in ("memory", "supabase"):
+        return choice
+    return "memory" if dev else "supabase"
+
+
+def get_marketplace_repo() -> Any:
+    """Paylaşılan pazaryeri deposu.
+
+    Bellek deposu ilk çağrıda Rebi 1P örnek kataloğunu tohumlar (geliştirme/test). Supabase deposu hiçbir şey
+    tohumlamaz: örnek katalog uydurma fiyat ve stok içerir; canlı ürün ve teklifler yönetimden girilir.
+    """
     global _SINGLETON_REPO
     if _SINGLETON_REPO is None:
         with _REPO_LOCK:
             if _SINGLETON_REPO is None:
-                repo = InMemoryMarketplaceRepository()
-                if os.getenv("MARKETPLACE_AUTO_SEED_1P", "1").strip().lower() not in ("0", "false", "no"):
-                    from marketplace.seed_marketplace import seed_rebi_first_party
+                if repo_backend() == "supabase":
+                    from marketplace.repository_supabase import SupabaseMarketplaceRepository
+                    from supabase_client import get_shared_client
 
-                    seed_rebi_first_party(repo)
-                _SINGLETON_REPO = repo
+                    client = get_shared_client()
+                    if client is None:
+                        raise MarketplaceUnavailable("Pazaryeri veritabanı yapılandırılmamış.")
+                    _SINGLETON_REPO = SupabaseMarketplaceRepository(client)
+                else:
+                    repo = InMemoryMarketplaceRepository()
+                    if os.getenv("MARKETPLACE_AUTO_SEED_1P", "1").strip().lower() not in ("0", "false", "no"):
+                        from marketplace.seed_marketplace import seed_rebi_first_party
+
+                        seed_rebi_first_party(repo)
+                    _SINGLETON_REPO = repo
     return _SINGLETON_REPO
+
+
+def set_marketplace_repo(repo: Any) -> Any:
+    """Testler için: paylaşılan depoyu verilen depoyla değiştirir."""
+    global _SINGLETON_REPO
+    with _REPO_LOCK:
+        _SINGLETON_REPO = repo
+        return repo
 
 
 def reset_marketplace_repo(auto_seed_1p: bool = True) -> InMemoryMarketplaceRepository:

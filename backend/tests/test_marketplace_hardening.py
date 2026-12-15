@@ -96,6 +96,7 @@ def test_stock_functions_are_not_callable_by_clients():
         "marketplace_reserve_stock",
         "marketplace_consume_reservation",
         "marketplace_release_reservation",
+        "marketplace_restore_stock",
     }
     for fn in definers:
         assert re.search(

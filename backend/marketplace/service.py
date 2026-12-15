@@ -848,8 +848,24 @@ class MarketplaceService:
             return {"processed": True, "order_id": order["id"], "payment_status": "failed"}
 
         # Ödeme başarılı: stok rezervasyonlarını kesin düşüme çevir
-        self.repo.consume_reservations(order["id"])
+        consumed = self.repo.consume_reservations(order["id"])
+        reserved_offers = {
+            it["offer_id"] for sub in sub_orders for it in self.repo.list_sub_order_items(sub["id"])
+        }
         order["payment_status"] = "paid"
+        if consumed < len(reserved_offers):
+            # Rezervasyon süresi ödeme bitmeden dolmuş: para alındı ama stok ayrılmamış olabilir (fazla satış).
+            # Sipariş sessizce ilerlemez; yönetim stok/iade kararı verene kadar işaretli kalır.
+            order["stock_shortfall"] = len(reserved_offers) - consumed
+            order["needs_attention"] = True
+            self.repo.append_audit_log(
+                actor_id="system",
+                actor_role="system",
+                action="payment_stock_shortfall",
+                entity_type="order",
+                entity_id=order["id"],
+                meta={"expected": len(reserved_offers), "consumed": consumed},
+            )
         self.repo.save_order(order)
 
         for sub in sub_orders:

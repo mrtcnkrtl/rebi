@@ -416,6 +416,25 @@ begin
 end;
 $$;
 
+-- İade/iptal sonrası stoğu geri ekler (satış dışı kalan teklif yeniden açılır).
+create or replace function public.marketplace_restore_stock(p_offer_id uuid, p_quantity integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_quantity <= 0 then
+    return;
+  end if;
+  update public.merchant_offers
+     set stock_qty = stock_qty + p_quantity,
+         status = case when status = 'out_of_stock' then 'active' else status end,
+         updated_at = now()
+   where id = p_offer_id;
+end;
+$$;
+
 -- ── 5. Çoklu Satıcılı Siparişler (Orders -> Sub-Orders -> Items) ─────────────
 
 create table if not exists public.orders (
@@ -751,3 +770,21 @@ revoke execute on function public.marketplace_release_reservation(text) from pub
 grant execute on function public.marketplace_reserve_stock(uuid, uuid, text, integer, integer) to service_role;
 grant execute on function public.marketplace_consume_reservation(text) to service_role;
 grant execute on function public.marketplace_release_reservation(text) to service_role;
+revoke execute on function public.marketplace_restore_stock(uuid, integer) from public, anon, authenticated;
+grant execute on function public.marketplace_restore_stock(uuid, integer) to service_role;
+
+-- -----------------------------------------------------------------------------
+-- Servisin tuttuğu ve ayrı sütunu olmayan alanlar (ör. checkout_url, branch_name) bu sütunda saklanır.
+-- -----------------------------------------------------------------------------
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'merchants', 'merchant_branches', 'brands', 'catalog_products', 'merchant_offers', 'orders', 'sub_orders',
+    'sub_order_items', 'cargo_shipments', 'courier_deliveries', 'return_disputes', 'product_reviews'
+  ]
+  loop
+    execute format('alter table public.%I add column if not exists extra jsonb not null default ''{}''::jsonb', t);
+  end loop;
+end $$;

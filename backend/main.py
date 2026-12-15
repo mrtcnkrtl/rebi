@@ -5370,6 +5370,20 @@ def _is_missing_table_error(exc: Exception) -> bool:
     return "could not find the table" in text or ("relation" in text and "does not exist" in text)
 
 
+def _anonymize_marketplace_data(supabase, user_id: str) -> None:
+    """Pazaryeri: sipariş kayıtları yasal saklama için kalır, içindeki kişisel veri anonimleşir."""
+    from marketplace.account_cleanup import anonymize_marketplace_user
+
+    try:
+        anonymize_marketplace_user(supabase, user_id, _is_missing_table_error)
+    except Exception as e:
+        log.error("Hesap silme: pazaryeri anonimleştirme başarısız: %s", type(e).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="Uygulama verilerinin tamamı silinemedi; hesap silme durduruldu.",
+        )
+
+
 def _delete_user_application_data(supabase, user_id: str) -> None:
     """
     Cascade yapılandırmasından bağımsız olarak kişisel veri satırlarını sil.
@@ -5715,6 +5729,7 @@ def account_delete(request: Request, req: AccountDeleteRequest):
 
     _delete_skin_photos_for_user(supabase, uid)
     _delete_user_application_data(supabase, uid)
+    _anonymize_marketplace_data(supabase, uid)
     run_async(_auth_admin_delete_user, uid)
     log.info("Hesap ve ilişkili kişisel veriler kalıcı silindi")
     return {"ok": True}
