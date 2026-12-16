@@ -5,6 +5,25 @@ dalın **canlıya çıkabilmesi** için gerekenleri sıralar; dalın yazarı iç
 birleşirse migration API açılışında **otomatik olarak canlı veritabanına uygulanır** ve uçlar canlıya açılır: aşağıdaki
 "Engelleyici" maddeler kapanmadan birleştirilmemeli.
 
+## Düzeltme durumu (`pazaryeri-duzeltme` dalı)
+
+| Madde | Durum |
+|---|---|
+| E1 sahte ödeme / gömülü anahtar | ✅ d3f997e: `MARKETPLACE_ENABLED` kapalıyken router yok; mock yalnız geliştirmede; anahtar yoksa 503 |
+| E2 stok fonksiyonları | ✅ d3f997e: EXECUTE yalnız service_role; tetikleyicilerde `search_path` |
+| E3 bellek deposu | ✅ ec9cba5: `SupabaseMarketplaceRepository` (+ `extra` jsonb, `marketplace_restore_stock`); canlıda bellek deposu yasak; Supabase modunda tohumlama yok |
+| E4 iyzico webhook | ✅ 6b69f6a: dönüş backend'e gelir, sonuç `checkoutform/auth/ecom/detail` ile sorulur; tutar/sepet uyuşmazsa sipariş incelemeye |
+| Y1 / Y2 | ✅ d3f997e |
+| Y3 stok açığı | ✅ ec9cba5: sipariş `needs_attention` + denetim kaydı |
+| Y4 hesap silme | ✅ ec9cba5: sipariş anlık görüntüleri anonimleşir (il/ilçe kalır) |
+| Orta: admin anahtarı, dönüş adresi | ✅ d3f997e · telefon şifreleme ve PostGIS açık |
+
+E4 sırasında bulunanlar (6b69f6a'da düzeltildi): checkout alt siparişleri ana siparişten önce yazıyordu (gerçek veritabanında her sipariş yabancı anahtar hatası verirdi); `is_rebi_plus` istemciden geliyordu (herkes ücretsiz teslimat alabilirdi); alıcı e-postası sabit `musteri@rebiovil.com` idi.
+
+**Canlı için gereken ortam değişkenleri:** `MARKETPLACE_ENABLED=1`, `MARKETPLACE_PAYMENT_PROVIDER=iyzico`, `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_BASE_URL` (canlıda `https://api.iyzipay.com`), `MARKETPLACE_PUBLIC_API_URL=https://rebiovil.com/api`, `MARKETPLACE_ADMIN_KEY`. iyzico panelinde bildirim adresi: `https://rebiovil.com/api/webhooks/marketplace/iyzico`.
+
+Yeni bulgu: `seed_marketplace` örnek kataloğu (82 doz kalemi) uydurma fiyat ve 100 stokla **satışta** tohumluyordu; kalıcı depoda gerçek sahte ürün satışı demek. Supabase modunda tohumlama kapalı; canlı ürünler yönetimden girilir.
+
 ## Engelleyici (birleşmeden önce)
 
 | # | Bulgu | Neden önemli | Öneri |
