@@ -356,13 +356,17 @@ class InMemoryMarketplaceRepository:
             s = self.sub_orders.get(sub_order_id)
             return copy.deepcopy(s) if s else None
 
-    def list_sub_orders(self, *, order_id: Optional[str] = None, merchant_id: Optional[str] = None) -> list[dict[str, Any]]:
+    def list_sub_orders(
+        self, *, order_id: Optional[str] = None, merchant_id: Optional[str] = None, status: Optional[str] = None
+    ) -> list[dict[str, Any]]:
         with self._lock:
             out = list(self.sub_orders.values())
             if order_id:
                 out = [s for s in out if s.get("order_id") == order_id]
             if merchant_id:
                 out = [s for s in out if s.get("merchant_id") == merchant_id]
+            if status:
+                out = [s for s in out if s.get("status") == status]
             out = [copy.deepcopy(s) for s in out]
             out.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
             return out

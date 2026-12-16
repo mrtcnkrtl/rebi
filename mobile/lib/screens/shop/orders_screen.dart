@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -196,6 +197,8 @@ class _ReturnSection extends StatelessWidget {
     final deadline = withdrawalDeadline(sub['delivered_at']);
     final open = deadline == null || deadline.isAfter(DateTime.now());
     final status = '${sub['status']}';
+    // Teslim onayından sonra da (ayıplı mal, 2 yıl) bir talep açılabilir; sonuçlanmış talep yeniden açılmaz.
+    final canReport = status == 'delivered' || (status == 'completed' && disputes.isEmpty);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -206,6 +209,8 @@ class _ReturnSection extends StatelessWidget {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('${i18n.t('shop.reason_${d['reason']}')} · ${i18n.t('shop.returnStatus_${d['status']}')}', style: tx(12, w: 7, c: Tw.gray900)),
+              if ((d['photo_count'] is num) && (d['photo_count'] as num) > 0)
+                Text(i18n.t('shop.returnPhotoCount', {'count': '${d['photo_count']}'}), style: tx(11.5, c: Tw.gray600)),
               if (d['status'] == 'approved_refund' && (d['refunded_minor'] is num) && (d['refunded_minor'] as num) > 0)
                 Text(i18n.t('shop.returnRefunded', {'amount': formatMoney((d['refunded_minor'] as num).toInt(), currency: currency, lang: lang)}),
                     style: tx(11.5, c: Tw.gray600)),
@@ -213,9 +218,14 @@ class _ReturnSection extends StatelessWidget {
                 Text('“${d['resolution_note']}”', style: tx(11.5, c: Tw.gray600)),
               if ({'opened', 'merchant_review', 'admin_arbitration'}.contains(d['status']))
                 Text(i18n.t('shop.returnNext'), style: tx(11.5, c: Tw.gray600, h: relaxed)),
+              if (d['status'] == 'return_shipping') ...[
+                Text(i18n.t('shop.returnShipBack'), style: tx(11.5, c: Tw.gray600, h: relaxed)),
+                if ('${d['return_instructions'] ?? ''}'.isNotEmpty)
+                  Text('“${d['return_instructions']}”', style: tx(11.5, w: 6, c: Tw.gray900, h: relaxed)),
+              ],
             ]),
           ),
-        if (status == 'delivered') ...[
+        if (canReport) ...[
           Align(
             alignment: Alignment.centerLeft,
             child: TextLink(i18n.t('shop.returnOpen'), underline: true, style: tx(13, w: 6, c: Tw.teal700), onTap: () => _openForm(context)),
@@ -228,7 +238,7 @@ class _ReturnSection extends StatelessWidget {
               style: tx(11.5, c: Tw.gray500, h: relaxed),
             ),
         ],
-        if (status == 'completed') Text(i18n.t('shop.returnByEmail'), style: tx(11.5, c: Tw.gray500, h: relaxed)),
+        if (status == 'completed' && !canReport) Text(i18n.t('shop.returnByEmail'), style: tx(11.5, c: Tw.gray500, h: relaxed)),
       ]),
     );
   }
@@ -272,6 +282,40 @@ class _ReturnRequestFormState extends State<ReturnRequestForm> {
 
   bool get _withdrawal => _reason == 'unopened_withdrawal';
 
+  /// Yüklenen fotoğraflar: (sunucu yolu, dosya adı).
+  final List<(String, String)> _photos = [];
+  bool _uploading = false;
+
+  Future<void> _addPhotos() async {
+    final uid = context.read<AuthController>().user?.id;
+    final left = returnPhotoLimit - _photos.length;
+    if (uid == null || left <= 0) return;
+    final List<XFile> files;
+    try {
+      files = await ImagePicker().pickMultiImage(limit: left, imageQuality: 85, maxWidth: 2048);
+    } catch (_) {
+      return; // izin reddi ya da seçim iptali
+    }
+    if (files.isEmpty || !mounted) return;
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+    try {
+      for (final f in files.take(left)) {
+        final bytes = await f.readAsBytes();
+        final path = await const ShopApi().uploadReturnPhoto(uid, '${widget.sub['id']}', bytes, f.name.isEmpty ? 'photo.jpg' : f.name);
+        if (mounted) setState(() => _photos.add((path, f.name)));
+      }
+    } on ShopException catch (e) {
+      if (mounted) setState(() => _error = e.message.isEmpty ? I18n.instance.t('shop.returnPhotoFailed') : e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = I18n.instance.t('shop.returnPhotoFailed'));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   bool get _windowOpen {
     final d = withdrawalDeadline(widget.sub['delivered_at']);
     return d == null || d.isAfter(DateTime.now());
@@ -288,7 +332,11 @@ class _ReturnRequestFormState extends State<ReturnRequestForm> {
     });
     try {
       await const ShopApi().openReturn(uid, '${widget.sub['id']}',
-          reason: _reason, hygieneSealIntact: _withdrawal && _seal, description: _desc.text.trim(), itemId: _itemId);
+          reason: _reason,
+          hygieneSealIntact: _withdrawal && _seal,
+          description: _desc.text.trim(),
+          itemId: _itemId,
+          photos: _withdrawal ? const [] : [for (final p in _photos) p.$1]);
       if (mounted) Navigator.of(context).pop(true);
     } on ShopException catch (e) {
       if (mounted) setState(() => _error = e.message.isEmpty ? I18n.instance.t('shop.returnFailed') : e.message);
@@ -356,14 +404,32 @@ class _ReturnRequestFormState extends State<ReturnRequestForm> {
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(labelText: i18n.t('shop.returnDescribe'), alignLabelWithHint: true),
         ),
-        Text(i18n.t('shop.returnPhotoNote'), style: tx(12, c: Tw.gray500, h: relaxed)),
+        Text(i18n.t('shop.returnPhotos'), style: tx(12, w: 6, c: Tw.gray900)),
+        for (final p in _photos)
+          Row(children: [
+            Expanded(child: Text(p.$2, overflow: TextOverflow.ellipsis, style: tx(12, c: Tw.gray600))),
+            TextLink(i18n.t('shop.returnPhotoRemove'), underline: true, style: tx(12, w: 6, c: Tw.gray500),
+                onTap: () => setState(() => _photos.remove(p))),
+          ]),
+        if (_photos.length < returnPhotoLimit)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _uploading || _busy ? null : _addPhotos,
+              icon: _uploading
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(LucideIcons.camera, size: 16),
+              label: Text(i18n.t('shop.returnPhotoAdd')),
+            ),
+          ),
+        Text(i18n.t('shop.returnPhotoHint', {'count': '$returnPhotoLimit'}), style: tx(11.5, c: Tw.gray500, h: relaxed)),
       ],
       if (_error != null) ...[
         const SizedBox(height: 10),
         NoticeBox(text: _error!, bg: Tw.red50, border: Tw.red200, fg: Tw.red700, icon: LucideIcons.circleAlert),
       ],
       const SizedBox(height: 14),
-      PrimaryButton(onPressed: _canSend && !_busy ? _send : null, loading: _busy, label: i18n.t('shop.returnSend')),
+      PrimaryButton(onPressed: _canSend && !_busy && !_uploading ? _send : null, loading: _busy, label: i18n.t('shop.returnSend')),
     ]);
   }
 }

@@ -16,7 +16,7 @@ import json
 import os
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 
 from auth_deps import (
     decode_supabase_jwt_payload,
@@ -30,6 +30,7 @@ from marketplace.models import (
     AdminKycDecisionRequest,
     AdminMemberRequest,
     AdminOrderReviewRequest,
+    MerchantDisputeResponse,
     MerchantOfferQuickUpdate,
     ShipmentStatusUpdate,
     CatalogProductProposalRequest,
@@ -195,12 +196,28 @@ def _buyer_sub_order(sub) -> dict:
     return out
 
 
+def _photo_links(repo, paths) -> list[str]:
+    from marketplace.return_photos import get_photo_store, signed_urls
+
+    return signed_urls(get_photo_store(repo), paths) if paths else []
+
+
+def _attach_photo_links(repo, rows: list[dict], raw: list[dict]) -> None:
+    by_id = {d.get("id"): d for d in raw}
+    for row in rows:
+        row["photos"] = _photo_links(repo, (by_id.get(row["id"]) or {}).get("evidence_photos"))
+
+
 def _buyer_dispute(d: dict) -> dict:
     """Alıcının kendi talebi: durum ve sonuç; iç alanlar (politika kodu, teklif dondurma) gösterilmez."""
-    return {
+    out = {
         k: d.get(k)
         for k in ("id", "sub_order_item_id", "reason", "status", "hygiene_seal_intact", "created_at", "resolution_note", "refunded_minor")
     }
+    # Satıcının notu yalnız iade kargosu talimatıyken alıcıya gider (itiraz notu Rebi içindir).
+    out["return_instructions"] = d.get("merchant_note") if d.get("status") == "return_shipping" else None
+    out["photo_count"] = len(d.get("evidence_photos") or [])
+    return out
 
 
 def _buyer_order(order: dict) -> dict:
@@ -372,6 +389,21 @@ def marketplace_open_dispute(request: Request, sub_order_id: str, req: OpenDispu
 
 
 @router.post(
+    "/marketplace/sub-orders/{sub_order_id}/return-photos",
+    tags=["marketplace"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
+)
+def marketplace_upload_return_photo(request: Request, sub_order_id: str, user_id: str, file: UploadFile = File(...)):
+    """İade talebine eklenecek fotoğraf: dönen `path` talep açılırken `evidence_photos` içinde gönderilir."""
+    from marketplace.return_photos import MAX_BYTES
+
+    enforce_supabase_user(request, user_id)
+    # Sınırdan bir bayt fazla okunur: büyük dosya tamamen belleğe alınmadan reddedilir.
+    contents = file.file.read(MAX_BYTES + 1)
+    return _handle(lambda: _service().upload_return_photo(sub_order_id, user_id, file.filename or "", contents))
+
+
+@router.post(
     "/marketplace/reviews",
     tags=["marketplace"],
     dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
@@ -445,6 +477,17 @@ def merchant_list_sub_orders(request: Request, merchant_id: str):
         if s.get("status") in _MERCHANT_HIDDEN_STATUSES:
             continue
         row = {**s, "items": repo.list_sub_order_items(s["id"]), "cargo_shipment": repo.get_cargo_shipment(s["id"])}
+        row["disputes"] = [
+            {
+                k: d.get(k)
+                for k in (
+                    "id", "sub_order_item_id", "reason", "status", "hygiene_seal_intact", "description", "created_at",
+                    "merchant_note", "resolution_note", "refunded_minor",
+                )
+            }
+            for d in repo.list_disputes_for_sub(s["id"])
+        ]
+        _attach_photo_links(repo, row["disputes"], repo.list_disputes_for_sub(s["id"]))
         if s.get("status") in _ADDRESS_VISIBLE_STATUSES:
             order = repo.get_order(s["order_id"]) or {}
             addr = order.get("shipping_address_snapshot") or {}
@@ -456,6 +499,33 @@ def merchant_list_sub_orders(request: Request, merchant_id: str):
         out.append(row)
     out.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
     return {"sub_orders": out}
+
+
+@router.post(
+    "/merchant/{merchant_id}/disputes/{dispute_id}/respond",
+    tags=["merchant"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
+)
+def merchant_respond_dispute(request: Request, merchant_id: str, dispute_id: str, req: MerchantDisputeResponse):
+    _enforce_merchant_member(request, merchant_id)
+    return _handle(lambda: {"dispute": _service().merchant_respond_dispute(merchant_id, dispute_id, req.accept, req.note)})
+
+
+@router.post(
+    "/merchant/{merchant_id}/disputes/{dispute_id}/return-received",
+    tags=["merchant"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
+)
+def merchant_return_received(request: Request, merchant_id: str, dispute_id: str):
+    _enforce_merchant_member(request, merchant_id)
+    return _handle(lambda: {"dispute": _service().merchant_return_received(merchant_id, dispute_id)})
+
+
+@router.post("/admin/marketplace/escrow/release-due", tags=["admin"])
+def admin_release_due_escrow(request: Request):
+    """İtiraz süresi dolan teslimatları elle tamamlatır (otomatik tur da aynı işi yapar)."""
+    _enforce_admin(request)
+    return _handle(lambda: _service().release_due_escrow())
 
 
 @router.get("/merchant/me", tags=["merchant"], dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))])
@@ -657,12 +727,20 @@ def admin_overview(request: Request):
                 "reason": d.get("reason"),
                 "hygiene_seal_intact": bool(d.get("hygiene_seal_intact")),
                 "description": d.get("description"),
+                "merchant_note": d.get("merchant_note"),
+                "photos": _photo_links(repo, d.get("evidence_photos")),
                 "sub_order_no": sub.get("sub_order_no"),
                 "merchant_name": sub.get("merchant_name"),
             }
         )
     pending = [
-        {k: m.get(k) for k in ("id", "display_name", "legal_name", "tax_no", "tax_office", "contact_email", "created_at", "kyc_status")}
+        {
+            k: m.get(k)
+            for k in (
+                "id", "display_name", "legal_name", "legal_address", "tax_no", "tax_office", "mersis_no",
+                "contact_email", "contact_phone", "created_at", "kyc_status",
+            )
+        }
         for m in repo.list_merchants()
         if m.get("kyc_status") == "pending_review"
     ]

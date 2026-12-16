@@ -97,6 +97,16 @@ class MarketplaceError(Exception):
         self.code = code
 
 
+# 6502 m.12: ayıplı maldan sorumluluk teslimden itibaren iki yıl.
+DEFECT_CLAIM_DAYS = 730
+
+
+def is_own_return_photo(path: str, user_id: str, sub_order_id: str) -> bool:
+    from marketplace.return_photos import is_own_path
+
+    return is_own_path(path, user_id, sub_order_id)
+
+
 def _full_address(branch: dict[str, Any]) -> str:
     """Şube adresi + ilçe/il; adres satırında zaten yazıyorsa tekrarlanmaz."""
     text = str(branch.get("address_text") or "").strip()
@@ -166,6 +176,7 @@ class MarketplaceService:
                 "sla_score": 100.0,
                 "contact_email": req.contact_email.strip(),
                 "contact_phone": (req.contact_phone or "").strip() or None,
+                "legal_address": " ".join(req.legal_address.split()),
                 "created_at": now_iso,
             }
         )
@@ -616,8 +627,9 @@ class MarketplaceService:
 
         Vergi numarası ve IBAN gösterilmez: şahıs satıcıda vergi no kimlik numarasıdır.
         """
-        address = ""
-        for b in self.repo.list_branches(merchant.get("id")) if merchant.get("id") else []:
+        address = str(merchant.get("legal_address") or "").strip()
+        # Eski kayıtlarda yasal adres yoksa ilk aktif şube adresi gösterilir.
+        for b in (self.repo.list_branches(merchant.get("id")) if merchant.get("id") and not address else []):
             if b.get("is_active", True) and b.get("address_text"):
                 address = _full_address(b)
                 break
@@ -670,7 +682,9 @@ class MarketplaceService:
         }
 
     def _merchant_address(self, merchant: dict[str, Any]) -> str:
-        """Alt üye işyeri adresi: varsa ilk aktif şubenin açık adresi."""
+        """Alt üye işyeri adresi: yasal adres, yoksa ilk aktif şubenin açık adresi."""
+        if str(merchant.get("legal_address") or "").strip():
+            return str(merchant["legal_address"]).strip()
         for b in self.repo.list_branches(merchant["id"]):
             if b.get("is_active", True) and b.get("address_text"):
                 return _full_address(b)
@@ -1403,6 +1417,10 @@ class MarketplaceService:
         if not order or order["user_id"] != buyer_user_id:
             raise MarketplaceError("Bu sipariş üzerinde işlem yetkiniz yok.", 403, "forbidden")
 
+        return self._complete_and_release(sub)
+
+    def _complete_and_release(self, sub: dict[str, Any]) -> dict[str, Any]:
+        """Teslim edilen paketi tamamlar ve satıcı hak edişini havuzdan serbest bırakır."""
         sub["status"] = assert_transition(sub["status"], SubOrderStatus.COMPLETED).value
         sub["completed_at"] = datetime.now(timezone.utc).isoformat()
         self.repo.save_sub_order(sub)
@@ -1410,6 +1428,8 @@ class MarketplaceService:
         items = self.repo.list_sub_order_items(sub["id"])
         release_total = 0
         for it in items:
+            if it.get("escrow_status") in ("approved", "refunded"):
+                continue
             if not it.get("is_first_party"):
                 tx_id = self._provider_tx_id(it)
                 self.payment_provider.approve_item(provider_transaction_id=tx_id)
@@ -1427,6 +1447,41 @@ class MarketplaceService:
 
         return {"sub_order": sub, "escrow_released_minor": release_total}
 
+    def release_due_escrow(self, now: Optional[datetime] = None, limit: int = 200) -> dict[str, Any]:
+        """Alıcı teslim onayı vermese de itiraz süresi (kargo 72 sa, kurye 24 sa) dolan paketleri tamamlar.
+
+        Açık talebi olan paket `dispute_opened` durumundadır, buraya hiç düşmez. Bir paketteki hata (ör. ödeme
+        kuruluşu geçici olarak yanıt vermedi) diğerlerini durdurmaz; sonraki turda yeniden denenir.
+        """
+        now = now or datetime.now(timezone.utc)
+        released, failed, total = [], [], 0
+        for sub in self.repo.list_sub_orders(status=SubOrderStatus.DELIVERED.value):
+            if len(released) + len(failed) >= limit:
+                break
+            raw = sub.get("escrow_release_at")
+            if not raw:
+                continue
+            try:
+                due = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if due.tzinfo is None:
+                due = due.replace(tzinfo=timezone.utc)
+            if due > now:
+                continue
+            try:
+                res = self._complete_and_release(sub)
+            except Exception as exc:  # noqa: BLE001 — tek paket diğerlerini durdurmasın
+                failed.append({"sub_order_id": sub["id"], "error": type(exc).__name__})
+                continue
+            released.append(sub["id"])
+            total += int(res["escrow_released_minor"])
+            self.repo.append_audit_log(
+                actor_id="system", actor_role="system", action="escrow_auto_released", entity_type="sub_order",
+                entity_id=sub["id"], meta={"released_minor": res["escrow_released_minor"]},
+            )
+        return {"completed": released, "failed": failed, "released_minor": total}
+
     def open_dispute(self, sub_order_id: str, req: OpenDisputeRequest) -> dict[str, Any]:
         sub = self.repo.get_sub_order(sub_order_id)
         if not sub:
@@ -1436,15 +1491,25 @@ class MarketplaceService:
             raise MarketplaceError("Bu sipariş için uyuşmazlık açma yetkiniz yok.", 403, "forbidden")
         if sub["status"] == SubOrderStatus.DISPUTE_OPENED.value:
             raise MarketplaceError("Bu paket için açık bir talebin var; sonuçlanınca bildirilecek.", 409, "dispute_already_open")
-        if sub["status"] != SubOrderStatus.DELIVERED.value:
+        if sub["status"] not in (SubOrderStatus.DELIVERED.value, SubOrderStatus.COMPLETED.value):
             raise MarketplaceError("İade/uyuşmazlık yalnızca teslim edilmiş siparişlerde açılabilir.", 409, "not_delivered")
+        after_completion = sub["status"] == SubOrderStatus.COMPLETED.value
+        if after_completion and self.repo.list_disputes_for_sub(sub["id"]):
+            # Karara bağlanmış talep yeniden açılmaz; itiraz tüketici hakem heyetine ya da destek e-postasına.
+            raise MarketplaceError(
+                "Bu paket için talebin sonuçlandı; yeni bir sorun için destek adresine yaz.", 409, "dispute_already_decided"
+            )
         if req.sub_order_item_id and not any(it["id"] == req.sub_order_item_id for it in self.repo.list_sub_order_items(sub["id"])):
             raise MarketplaceError("Ürün bu pakette yok.", 422, "item_not_in_sub_order")
         if req.reason != DisputeReason.UNOPENED_WITHDRAWAL and len((req.description or "").strip()) < 10:
             raise MarketplaceError("Sorunu birkaç cümleyle anlatın.", 422, "description_required")
+        if any(not is_own_return_photo(p, req.user_id, sub["id"]) for p in req.evidence_photos):
+            raise MarketplaceError("Fotoğraflar bu paket için yüklenmiş olmalı.", 422, "invalid_evidence_photo")
 
         delivered_at = datetime.fromisoformat(sub["delivered_at"]) if sub.get("delivered_at") else datetime.now(timezone.utc)
         days_since = max(0, (datetime.now(timezone.utc) - delivered_at).days)
+        if days_since > DEFECT_CLAIM_DAYS:
+            raise MarketplaceError("Ayıplı ürün bildirimi için 2 yıllık süre dolmuş.", 422, "defect_claim_expired")
 
         decision = evaluate_return_eligibility(
             reason=req.reason,
@@ -1462,8 +1527,10 @@ class MarketplaceService:
         for it in items:
             if req.sub_order_item_id and it["id"] != req.sub_order_item_id:
                 continue
-            it["escrow_status"] = "disputed"
-            self.repo.save_sub_order_item(it)
+            # Tamamlanmış pakette para satıcıya aktarılmıştır: havuz durumu korunur (iade satıcı bakiyesinden düşer).
+            if not after_completion:
+                it["escrow_status"] = "disputed"
+                self.repo.save_sub_order_item(it)
             if decision.auto_freeze_merchant_offer:
                 off = self.repo.get_offer(it["offer_id"])
                 if off:
@@ -1486,11 +1553,81 @@ class MarketplaceService:
                     else DisputeStatus.MERCHANT_REVIEW.value
                 ),
                 "policy_code": decision.code,
+                "after_completion": after_completion,
                 "auto_frozen_offer": decision.auto_freeze_merchant_offer,
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
         )
         return dispute
+
+    _OPEN_DISPUTE = frozenset({"opened", "merchant_review", "return_shipping", "admin_arbitration"})
+
+    def _merchant_dispute(self, merchant_id: str, dispute_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        dispute = self.repo.get_dispute(dispute_id)
+        sub = self.repo.get_sub_order(dispute["sub_order_id"]) if dispute else None
+        if not dispute or not sub or sub["merchant_id"] != merchant_id:
+            raise MarketplaceError("İade talebi bulunamadı.", 404, "dispute_not_found")
+        return dispute, sub
+
+    def upload_return_photo(self, sub_order_id: str, user_id: str, filename: str, contents: bytes) -> dict[str, Any]:
+        from marketplace import return_photos as rp
+
+        sub = self.repo.get_sub_order(sub_order_id)
+        order = self.repo.get_order(sub["order_id"]) if sub else None
+        if not sub or not order or order.get("user_id") != user_id:
+            raise MarketplaceError("Paket bulunamadı.", 404, "sub_order_not_found")
+        if sub["status"] not in (SubOrderStatus.DELIVERED.value, SubOrderStatus.COMPLETED.value):
+            raise MarketplaceError("Fotoğraf yalnız teslim edilmiş paket için yüklenir.", 409, "not_delivered")
+        ext = filename.rsplit(".", 1)[-1].lower() if "." in (filename or "") else ""
+        if ext not in rp.MIME:
+            raise MarketplaceError("İzin verilen biçimler: jpeg, png, webp, heic.", 400, "photo_type")
+        if len(contents) > rp.MAX_BYTES:
+            raise MarketplaceError("Fotoğraf çok büyük (en fazla 5 MB).", 400, "photo_too_large")
+        if not contents or not rp.content_matches(contents, ext):
+            raise MarketplaceError("Dosya bir fotoğraf gibi görünmüyor.", 400, "photo_content")
+        path = rp.build_path(user_id, sub_order_id, ext)
+        try:
+            rp.get_photo_store(self.repo).upload(path, contents, rp.MIME[ext])
+        except Exception as exc:  # noqa: BLE001
+            raise MarketplaceError("Fotoğraf yüklenemedi; biraz sonra yeniden dene.", 502, "photo_upload_failed") from exc
+        return {"path": path}
+
+    def merchant_respond_dispute(self, merchant_id: str, dispute_id: str, accept: bool, note: str) -> dict[str, Any]:
+        """Satıcı yanıtı: kabul (cayma → iade kargosu beklenir; ayıplı → hemen iade) ya da itiraz (Rebi karar verir).
+
+        Satıcı talebi kendisi reddedemez: alıcıyı korumak için ret yalnız yönetimden çıkar.
+        """
+        dispute, _sub = self._merchant_dispute(merchant_id, dispute_id)
+        if dispute.get("status") != DisputeStatus.MERCHANT_REVIEW.value:
+            raise MarketplaceError("Bu talep şu an satıcı yanıtı beklemiyor.", 409, "dispute_not_in_merchant_review")
+        dispute["merchant_note"] = note
+        if not accept:
+            dispute["status"] = DisputeStatus.ADMIN_ARBITRATION.value
+            saved = self.repo.save_dispute(dispute)
+            self.repo.append_audit_log(
+                actor_id=merchant_id, actor_role="merchant", action="dispute_objected", entity_type="return_dispute",
+                entity_id=dispute_id, meta={},
+            )
+            return saved
+        if dispute.get("reason") == DisputeReason.UNOPENED_WITHDRAWAL.value:
+            dispute["status"] = DisputeStatus.RETURN_SHIPPING.value
+            saved = self.repo.save_dispute(dispute)
+            self.repo.append_audit_log(
+                actor_id=merchant_id, actor_role="merchant", action="dispute_accepted_awaiting_return",
+                entity_type="return_dispute", entity_id=dispute_id, meta={},
+            )
+            return saved
+        self.repo.save_dispute(dispute)
+        return self._settle_dispute(dispute_id, True, note, actor_id=merchant_id, actor_role="merchant")
+
+    def merchant_return_received(self, merchant_id: str, dispute_id: str) -> dict[str, Any]:
+        """Cayma: ürün satıcıya geri ulaştı → bedel iade edilir."""
+        dispute, _sub = self._merchant_dispute(merchant_id, dispute_id)
+        if dispute.get("status") != DisputeStatus.RETURN_SHIPPING.value:
+            raise MarketplaceError("Bu talepte geri gönderim beklenmiyor.", 409, "dispute_not_awaiting_return")
+        return self._settle_dispute(
+            dispute_id, True, dispute.get("merchant_note") or "Ürün satıcıya ulaştı.", actor_id=merchant_id, actor_role="merchant"
+        )
 
     def admin_resolve_dispute(
         self,
@@ -1498,9 +1635,14 @@ class MarketplaceService:
         req: ResolveDisputeRequest,
         admin_id: str = "admin",
     ) -> dict[str, Any]:
+        return self._settle_dispute(dispute_id, req.approve_refund, req.resolution_note, actor_id=admin_id, actor_role="admin")
+
+    def _settle_dispute(self, dispute_id: str, approve_refund: bool, resolution_note: str, *, actor_id: str, actor_role: str) -> dict[str, Any]:
         dispute = self.repo.get_dispute(dispute_id)
         if not dispute:
             raise MarketplaceError("Uyuşmazlık kaydı bulunamadı.", 404, "dispute_not_found")
+        if dispute.get("status") not in self._OPEN_DISPUTE:
+            raise MarketplaceError("Bu talep zaten sonuçlandı.", 409, "dispute_already_resolved")
         sub = self.repo.get_sub_order(dispute["sub_order_id"])
         if not sub:
             raise MarketplaceError("Alt sipariş bulunamadı.", 404, "sub_order_not_found")
@@ -1510,7 +1652,9 @@ class MarketplaceService:
             it for it in items if not dispute.get("sub_order_item_id") or it["id"] == dispute["sub_order_item_id"]
         ]
 
-        if req.approve_refund:
+        if approve_refund:
+            # Para satıcıya aktarılmışsa (tamamlanmış paket) iade satıcının serbest bakiyesinden düşer.
+            released = any(it.get("escrow_status") == "approved" for it in target_items)
             sub["status"] = assert_transition(sub["status"], SubOrderStatus.RETURNED_REFUNDED).value
             self.repo.save_sub_order(sub)
             refunded_total = 0
@@ -1528,7 +1672,7 @@ class MarketplaceService:
                 merchant_id=sub["merchant_id"],
                 items=fins,
                 refund_buyer_delivery_minor=int(sub.get("delivery_fee_buyer_minor") or 0) if full_sub_refund else 0,
-                already_released_from_escrow=False,
+                already_released_from_escrow=released,
             )
             self.repo.append_ledger_batch(rev)
             dispute["status"] = DisputeStatus.APPROVED_REFUND.value
@@ -1541,6 +1685,8 @@ class MarketplaceService:
             self.repo.save_sub_order(sub)
             release_total = 0
             for it in items:
+                if it.get("escrow_status") in ("approved", "refunded"):
+                    continue  # zaten aktarılmış ya da iade edilmiş kalem ikinci kez işlenmez
                 if not it.get("is_first_party"):
                     tx_id = self._provider_tx_id(it)
                     self.payment_provider.approve_item(provider_transaction_id=tx_id)
@@ -1557,15 +1703,15 @@ class MarketplaceService:
                 )
             dispute["status"] = DisputeStatus.REJECTED.value
 
-        dispute["resolution_note"] = req.resolution_note
+        dispute["resolution_note"] = resolution_note
         saved = self.repo.save_dispute(dispute)
         self.repo.append_audit_log(
-            actor_id=admin_id,
-            actor_role="admin",
+            actor_id=actor_id,
+            actor_role=actor_role,
             action="dispute_resolved",
             entity_type="return_dispute",
             entity_id=dispute_id,
-            meta={"approve_refund": req.approve_refund, "refunded_minor": saved.get("refunded_minor", 0)},
+            meta={"approve_refund": approve_refund, "refunded_minor": saved.get("refunded_minor", 0)},
         )
         return saved
 

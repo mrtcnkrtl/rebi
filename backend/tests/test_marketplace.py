@@ -85,6 +85,7 @@ def _onboard_3p_local_merchant(client: TestClient, *, slug: str = "kadikoy-dermo
             "tax_regime": "real_usulu",
             "contact_email": "ops@kadikoydermo.test",
             "contact_phone": "+905321112233",
+            "legal_address": "Caferağa Mah. Moda Cad. No: 12 Kadıköy / İstanbul",
             "owner_user_id": owner_id,
         },
         headers=_auth_header(owner_id),
@@ -197,6 +198,7 @@ def test_pharmacy_merchant_application_rejected_at_api(client):
         "tax_office": "Kadıköy",
         "iban": VALID_TR_IBAN,
         "contact_email": "info@moda.test",
+        "legal_address": "Caferağa Mah. Moda Cad. No: 1 Kadıköy / İstanbul",
         "owner_user_id": "victim-user",
     }
     # Oturumsuz başvuru (gövdedeki owner_user_id ile başkası adına) kabul edilmez.
@@ -755,7 +757,6 @@ def test_6502_hygiene_seal_rule_and_counterfeit_auto_freeze(client):
             "reason": "counterfeit_suspect",
             "hygiene_seal_intact": False,
             "description": "ÜTS sorgusunda lot eşleşmedi.",
-            "evidence_photos": ["https://rebiovil.com/ev/1.jpg"],
         },
         headers=_auth_header("buyer-dispute"),
     )

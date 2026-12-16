@@ -875,7 +875,14 @@
     "returnStatus_return_shipping": "İade kargosu bekleniyor",
     "returnStatus_admin_arbitration": "Rebi inceliyor",
     "returnStatus_approved_refund": "Onaylandı",
-    "returnStatus_rejected": "Reddedildi"
+    "returnStatus_rejected": "Reddedildi",
+    "returnShipBack": "Satıcı talebini kabul etti. Ürünü 10 gün içinde aşağıdaki bilgilerle geri gönder; satıcıya ulaşınca ödediğin tutar iade edilir.",
+    "returnPhotos": "Fotoğraflar (isteğe bağlı)",
+    "returnPhotoAdd": "Fotoğraf ekle",
+    "returnPhotoRemove": "Kaldır",
+    "returnPhotoHint": "En fazla {{count}} fotoğraf; ezik kutu, yanlış ürün ya da SKT etiketi incelemeyi hızlandırır. Yalnız satıcı ve Rebi görür.",
+    "returnPhotoFailed": "Fotoğraf yüklenemedi; biraz sonra yeniden dene.",
+    "returnPhotoCount": "{{count}} fotoğraf eklendi"
   },
   "panel": {
     "title": "Satıcı paneli",
@@ -954,6 +961,24 @@
     "carrier_ptt": "PTT Kargo",
     "carrier_surat": "Sürat Kargo",
     "carrier_hepsijet": "HepsiJET",
-    "carrier_kolaygelsin": "Kolay Gelsin"
+    "carrier_kolaygelsin": "Kolay Gelsin",
+    "groupReturns": "İade talepleri",
+    "groupReturnsHint": "Alıcının cayma ya da sorun bildirimi. Kabul edebilir ya da Rebi'nin karar vermesi için itiraz edebilirsin.",
+    "acceptReturn": "Kabul et",
+    "object": "İtiraz et",
+    "acceptReturnNoteHint": "Alıcıya iade kargo bilgisi (anlaşmalı kargo, kod)",
+    "acceptRefundNoteHint": "Alıcıya not",
+    "objectNoteHint": "İtirazının nedeni (Rebi'ye iletilir)",
+    "acceptReturnExplain": "Alıcı ürünü 10 gün içinde geri gönderir; ürün sana ulaşınca \"Ürün geri ulaştı\" ile bedeli iade edersin.",
+    "acceptRefundExplain": "Ayıplı ürün: ödenen bedel hemen alıcıya iade edilir.",
+    "objectExplain": "Talep reddedilmez; Rebi iki tarafı inceleyip karar verir.",
+    "confirmAcceptReturn": "Kabul et",
+    "confirmObject": "Rebi'ye ilet",
+    "returnReceived": "Ürün geri ulaştı, iadeyi yap",
+    "returnReceivedHint": "Ödenen bedel alıcının ödeme aracına iade edilir.",
+    "withRebi": "Rebi inceliyor; karar burada görünecek.",
+    "yourNote": "Notun",
+    "sellerNote": "Satıcının notu",
+    "photoN": "Fotoğraf {{n}}"
   }
 }

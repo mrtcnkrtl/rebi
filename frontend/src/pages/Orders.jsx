@@ -5,7 +5,19 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Loader2, Package, XCircl
 import LegalLinks from "../components/LegalLinks";
 import { useAuth } from "../context/AuthContext";
 import { clearCart } from "../lib/storeCart";
-import { fetchMyOrder, fetchMyOrders, forgetCheckoutKey, formatMoney, openReturnRequest, orderStage, RETURN_REASONS, sellerIdentityLine, withdrawalDeadline } from "../lib/shopApi";
+import {
+  fetchMyOrder,
+  fetchMyOrders,
+  forgetCheckoutKey,
+  formatMoney,
+  openReturnRequest,
+  orderStage,
+  RETURN_PHOTO_LIMIT,
+  RETURN_REASONS,
+  sellerIdentityLine,
+  uploadReturnPhoto,
+  withdrawalDeadline,
+} from "../lib/shopApi";
 
 const STAGE_STEPS = ["paid", "preparing", "in_transit", "delivered"];
 
@@ -68,6 +80,8 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
   const [sealIntact, setSealIntact] = useState(false);
   const [description, setDescription] = useState("");
   const [itemId, setItemId] = useState("");
+  const [photos, setPhotos] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const disputes = sub.disputes || [];
@@ -76,6 +90,8 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
   const isWithdrawal = reason === "unopened_withdrawal";
   const canSend = isWithdrawal ? sealIntact && withdrawalOpen : description.trim().length >= 10;
   const items = sub.items || [];
+  // Teslim onayından sonra da (ayıplı mal, 2 yıl) bir talep açılabilir; sonuçlanmış talep yeniden açılmaz.
+  const canReport = sub.status === "delivered" || (sub.status === "completed" && disputes.length === 0);
 
   const send = async (e) => {
     e.preventDefault();
@@ -88,6 +104,7 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
         hygieneSealIntact: isWithdrawal ? sealIntact : false,
         description: description.trim(),
         itemId,
+        photos: isWithdrawal ? [] : photos.map((p) => p.path),
       });
       setOpen(false);
       onChanged?.();
@@ -98,6 +115,24 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
     }
   };
 
+  const addPhotos = async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, RETURN_PHOTO_LIMIT - photos.length);
+    e.target.value = "";
+    if (!user || !files.length) return;
+    setUploading(true);
+    setError("");
+    try {
+      for (const file of files) {
+        const { path } = await uploadReturnPhoto(user.id, sub.id, file);
+        setPhotos((prev) => [...prev, { path, name: file.name }]);
+      }
+    } catch (err) {
+      setError(err?.message || t("shop.returnPhotoFailed"));
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div className="mt-3 border-t border-dashed border-rule pt-3">
       {disputes.map((d) => (
@@ -105,6 +140,7 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
           <p className="font-semibold text-ink">
             {t(`shop.reason_${d.reason}`)} · {t(`shop.returnStatus_${d.status}`)}
           </p>
+          {d.photo_count ? <p className="text-ink-soft">{t("shop.returnPhotoCount", { count: d.photo_count })}</p> : null}
           {d.status === "approved_refund" && d.refunded_minor ? (
             <p className="text-ink-soft">{t("shop.returnRefunded", { amount: formatMoney(d.refunded_minor, currency, lang) })}</p>
           ) : null}
@@ -114,10 +150,16 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
           {d.status === "merchant_review" || d.status === "admin_arbitration" || d.status === "opened" ? (
             <p className="text-ink-soft">{t("shop.returnNext")}</p>
           ) : null}
+          {d.status === "return_shipping" ? (
+            <>
+              <p className="text-ink-soft">{t("shop.returnShipBack")}</p>
+              {d.return_instructions ? <p className="mt-1 rounded bg-paper p-1.5 text-ink">“{d.return_instructions}”</p> : null}
+            </>
+          ) : null}
         </div>
       ))}
 
-      {sub.status === "delivered" && !open ? (
+      {canReport && !open ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-teal-800 underline underline-offset-2">
             {t("shop.returnOpen")}
@@ -129,9 +171,9 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
           ) : null}
         </div>
       ) : null}
-      {sub.status === "completed" ? <p className="text-xs text-ink-soft">{t("shop.returnByEmail")}</p> : null}
+      {sub.status === "completed" && !canReport ? <p className="text-xs text-ink-soft">{t("shop.returnByEmail")}</p> : null}
 
-      {sub.status === "delivered" && open ? (
+      {canReport && open ? (
         <form onSubmit={send} className="space-y-3 text-sm" aria-label={t("shop.returnTitle")}>
           <p className="font-semibold text-ink">{t("shop.returnTitle")}</p>
           <fieldset className="space-y-1.5">
@@ -180,7 +222,29 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
                   className="mt-1 block w-full rounded-lg border border-rule bg-white px-2 py-2"
                 />
               </label>
-              <p className="text-xs text-ink-soft">{t("shop.returnPhotoNote")}</p>
+              <div>
+                <span className="text-xs font-semibold">{t("shop.returnPhotos")}</span>
+                {photos.length ? (
+                  <ul className="mt-1 space-y-1 text-xs">
+                    {photos.map((p) => (
+                      <li key={p.path} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2 py-1">
+                        <span className="truncate">{p.name}</span>
+                        <button type="button" className="font-semibold text-ink-soft underline" onClick={() => setPhotos((prev) => prev.filter((x) => x.path !== p.path))}>
+                          {t("shop.returnPhotoRemove")}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {photos.length < RETURN_PHOTO_LIMIT ? (
+                  <label className="mt-1 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-rule bg-white px-3 text-xs font-bold">
+                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    {t("shop.returnPhotoAdd")}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" multiple className="sr-only" disabled={uploading} onChange={addPhotos} />
+                  </label>
+                ) : null}
+                <p className="mt-1 text-xs text-ink-soft">{t("shop.returnPhotoHint", { count: RETURN_PHOTO_LIMIT })}</p>
+              </div>
             </>
           )}
           {error ? (
@@ -189,7 +253,7 @@ function ReturnSection({ sub, currency, lang, t, onChanged }) {
             </p>
           ) : null}
           <div className="flex gap-2">
-            <button type="submit" disabled={!canSend || busy} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-sm font-bold text-paper disabled:opacity-50">
+            <button type="submit" disabled={!canSend || busy || uploading} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-sm font-bold text-paper disabled:opacity-50">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {t("shop.returnSend")}
             </button>

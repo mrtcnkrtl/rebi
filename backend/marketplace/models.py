@@ -93,6 +93,8 @@ class MerchantApplicationRequest(BaseModel):
     sub_merchant_type: str = Field(default="LIMITED_OR_JOINT_STOCK_COMPANY")
     contact_email: str = Field(min_length=5, max_length=160)
     contact_phone: Optional[str] = Field(default=None, max_length=32)
+    # Vergi levhası / ticaret sicilindeki açık adres: alıcıya ön bilgilendirmede gösterilir (Mesafeli Sözleşmeler Yön. m.5).
+    legal_address: str = Field(min_length=10, max_length=300)
     owner_user_id: Optional[str] = None
 
 
@@ -247,7 +249,10 @@ class OpenDisputeRequest(BaseModel):
     hygiene_seal_intact: bool = False
     description: Optional[str] = Field(default=None, max_length=1000)
     # Kanıt bağlantıları (yükleme gelene kadar alıcı fotoğrafı e-postayla da gönderebilir); yalnız https, en çok 5.
-    evidence_photos: list[Annotated[str, Field(max_length=500, pattern=r"^https://")]] = Field(default_factory=list, max_length=5)
+    # Yalnız `/marketplace/sub-orders/{id}/return-photos` ile yüklenmiş, alıcının kendi klasöründeki yollar (servis denetler).
+    evidence_photos: list[Annotated[str, Field(max_length=200, pattern=r"^[A-Za-z0-9_/-]+\.[a-z]{3,4}$")]] = Field(
+        default_factory=list, max_length=5
+    )
 
 
 class MerchantOfferQuickUpdate(BaseModel):
@@ -267,6 +272,11 @@ class AdminOrderReviewRequest(BaseModel):
 class AdminMemberRequest(BaseModel):
     user_id: str = Field(min_length=36, max_length=36)
     role: str = Field(default="operator", pattern=r"^(owner|manager|operator|finance)$")
+
+
+class MerchantDisputeResponse(BaseModel):
+    accept: bool
+    note: str = Field(min_length=3, max_length=500)
 
 
 class ResolveDisputeRequest(BaseModel):

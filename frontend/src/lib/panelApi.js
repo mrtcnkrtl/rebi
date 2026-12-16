@@ -44,6 +44,9 @@ export const panelApi = {
     }),
   markDelivered: (merchantId, subId) =>
     call(`/merchant/${merchantId}/sub-orders/${subId}/shipment-status`, { method: "POST", body: { status: "delivered" } }),
+  respondDispute: (merchantId, disputeId, accept, note) =>
+    call(`/merchant/${merchantId}/disputes/${disputeId}/respond`, { method: "POST", body: { accept, note } }),
+  returnReceived: (merchantId, disputeId) => call(`/merchant/${merchantId}/disputes/${disputeId}/return-received`, { method: "POST" }),
   offers: (merchantId) => call(`/merchant/${merchantId}/offers`),
   updateOffer: (merchantId, offerId, patch) => call(`/merchant/${merchantId}/offers/${offerId}`, { method: "PATCH", body: patch }),
   overview: () => call("/admin/marketplace/overview"),
@@ -61,9 +64,10 @@ export const CARRIERS = ["yurtici", "aras", "mng", "ptt", "surat", "hepsijet", "
 
 /** Satıcı siparişlerini iş sırasına göre gruplar: önce onay bekleyen, sonra hazırlanacak, yolda, biten. */
 export function groupSubOrders(subs) {
-  const groups = { new: [], prepare: [], shipped: [], done: [], closed: [] };
+  const groups = { returns: [], new: [], prepare: [], shipped: [], done: [], closed: [] };
   for (const s of subs || []) {
-    if (s.status === "paid") groups.new.push(s);
+    if (s.status === "dispute_opened") groups.returns.push(s);
+    else if (s.status === "paid") groups.new.push(s);
     else if (s.status === "accepted" || s.status === "preparing") groups.prepare.push(s);
     else if (s.status === "ready_for_pickup" || s.status === "in_transit") groups.shipped.push(s);
     else if (s.status === "delivered" || s.status === "completed") groups.done.push(s);

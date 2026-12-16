@@ -2094,6 +2094,13 @@ if marketplace_enabled():
 
     app.include_router(marketplace_router)
 
+    @app.on_event("startup")
+    def _start_marketplace_escrow_loop() -> None:
+        """Teslim onayı gelmeyen paketlerde satıcı hak edişini süre dolunca serbest bırakır (API içinde, 15 dk'da bir)."""
+        from marketplace.escrow_loop import start_escrow_loop
+
+        start_escrow_loop()
+
 
 def _gemini_status() -> str:
     """`configured` | `budget_spent` | `off` — ayrıntı sızdırmadan yapay zekânın çalışır durumda olup olmadığı."""

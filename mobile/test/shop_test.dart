@@ -293,6 +293,62 @@ void main() {
       expect(find.text(tr('shop.returnOpen')), findsNothing, reason: 'açık talep varken ikinci talep düğmesi çıkmaz');
     });
 
+    testWidgets('teslim onayından sonra da bir kez sorun bildirilebilir', (tester) async {
+      final backend = shopBackend();
+      Map<String, dynamic> order(String id, List<Map<String, dynamic>> disputes) => {
+            'id': 'order-$id',
+            'order_no': 'RB-TEST-$id',
+            'payment_status': 'paid',
+            'grand_total_minor': 60890,
+            'currency': 'TRY',
+            'created_at': '2026-12-10T10:00:00+00:00',
+            'sub_orders': [
+              {
+                'id': 's$id',
+                'merchant_name': 'Rebi Resmi Mağazası',
+                'status': 'completed',
+                'delivered_at': '2026-01-10T10:00:00+00:00',
+                'items': const [],
+                'disputes': disputes,
+              },
+            ],
+          };
+      backend.shopOrders.add(order('10', []));
+      await pumpApp(tester, location: '/dashboard/shop/orders', backend: backend);
+      await tapText(tester, tr('shop.orderDetails'));
+      expect(find.text(tr('shop.returnOpen')), findsOneWidget, reason: 'ayıplı mal hakkı teslim onayıyla bitmez');
+      expect(find.text(tr('shop.returnByEmail')), findsNothing);
+    });
+
+    testWidgets('kabul edilen caymada iade kargosu talimatı gösterilir, yeni talep açılmaz', (tester) async {
+      final backend = shopBackend();
+      backend.shopOrders.add({
+        'id': 'order-11',
+        'order_no': 'RB-TEST-11',
+        'payment_status': 'paid',
+        'grand_total_minor': 60890,
+        'currency': 'TRY',
+        'created_at': '2026-12-10T10:00:00+00:00',
+        'sub_orders': [
+          {
+            'id': 's11',
+            'merchant_name': 'Rebi Resmi Mağazası',
+            'status': 'dispute_opened',
+            'delivered_at': DateTime.now().toUtc().toIso8601String(),
+            'items': const [],
+            'disputes': [
+              {'id': 'd11', 'reason': 'unopened_withdrawal', 'status': 'return_shipping', 'return_instructions': 'Yurtiçi kodu 4455'},
+            ],
+          },
+        ],
+      });
+      await pumpApp(tester, location: '/dashboard/shop/orders', backend: backend);
+      await tapText(tester, tr('shop.orderDetails'));
+      expect(find.text(tr('shop.returnShipBack')), findsOneWidget);
+      expect(find.text('“Yurtiçi kodu 4455”'), findsOneWidget);
+      expect(find.text(tr('shop.returnOpen')), findsNothing);
+    });
+
     testWidgets('Rafım: pazaryeri açıkken mağaza uygulamada açılır', (tester) async {
       final h = await pumpApp(tester, location: '/dashboard/shelf', backend: shopBackend());
       await tapText(tester, tr('mobileShelf.storeOpen'));

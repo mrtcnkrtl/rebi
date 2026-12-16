@@ -60,3 +60,7 @@ def anonymize_marketplace_user(supabase: Any, user_id: str, is_missing_table: Ca
         .eq("buyer_id", user_id)
         .execute()
     )
+    if hasattr(supabase, "storage"):
+        from marketplace.return_photos import remove_user_photos
+
+        remove_user_photos(supabase, user_id, is_missing_table)

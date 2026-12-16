@@ -31,7 +31,8 @@ ALLOWED_TRANSITIONS: dict[SubOrderStatus, frozenset[SubOrderStatus]] = {
     SubOrderStatus.DELIVERED: frozenset({SubOrderStatus.COMPLETED, SubOrderStatus.DISPUTE_OPENED}),
     SubOrderStatus.DISPUTE_OPENED: frozenset({SubOrderStatus.RETURNED_REFUNDED, SubOrderStatus.COMPLETED}),
     SubOrderStatus.RETURNED_REFUNDED: frozenset(),
-    SubOrderStatus.COMPLETED: frozenset(),
+    # Teslim onayı tüketici haklarını bitirmez: cayma (14 gün) ve ayıplı mal (2 yıl) talebi açılabilir.
+    SubOrderStatus.COMPLETED: frozenset({SubOrderStatus.DISPUTE_OPENED}),
 }
 
 

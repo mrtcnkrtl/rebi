@@ -93,6 +93,17 @@ Future<ApiResponse> apiPost(String path, Object? body, {bool auth = true, Durati
   return ApiResponse(res.statusCode, _decode(res));
 }
 
+/// Tek dosya yükleme (multipart `file` alanı).
+Future<ApiResponse> apiUploadBytes(String path, List<int> bytes, String filename,
+    {Map<String, String?>? query, Duration timeout = const Duration(seconds: 60)}) async {
+  final req = http.MultipartRequest('POST', apiUri(path, query))
+    ..headers.addAll(await apiAuthHeaders())
+    ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+  final streamed = await _http.send(req).timeout(timeout);
+  final res = await http.Response.fromStream(streamed);
+  return ApiResponse(res.statusCode, _decode(res));
+}
+
 Future<ApiResponse> apiPatch(String path, Object? body, {Duration timeout = apiTimeout}) async {
   final headers = {'Content-Type': 'application/json', ...await apiAuthHeaders()};
   final res = await _http.patch(apiUri(path), headers: headers, body: jsonEncode(body)).timeout(timeout);

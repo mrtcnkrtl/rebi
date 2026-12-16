@@ -261,3 +261,248 @@ def test_courier_is_refused_in_production_without_live_provider(client, monkeypa
     assert res.status_code == 409 and res.json()["detail"]["code"] == "courier_unavailable"
     cargo = client.post("/marketplace/quote", json={"items": [{"offer_id": offer_id, "quantity": 1, "fulfillment_type": "cargo"}]})
     assert cargo.status_code == 200
+
+
+def test_merchant_application_requires_and_shows_legal_address(client):  # noqa: F811
+    from tests.test_marketplace import _onboard_3p_local_merchant
+
+    merchant, _branch = _onboard_3p_local_merchant(client)
+    repo = get_marketplace_repo()
+    assert repo.get_merchant(merchant["id"])["legal_address"].startswith("Caferağa")
+    # Ön bilgilendirmede şube değil yasal adres gösterilir.
+    from marketplace.repository import get_marketplace_repo as _r
+    from marketplace.service import MarketplaceService
+
+    identity = MarketplaceService(_r())._seller_identity(repo.get_merchant(merchant["id"]))
+    assert identity["address"] == "Caferağa Mah. Moda Cad. No: 12 Kadıköy / İstanbul"
+
+    body = {"slug": "adres-yok", "display_name": "Adres Yok", "legal_name": "Adres Yok Ltd.", "tax_no": "1234567890",
+            "tax_office": "Kadıköy", "iban": "TR330006100519786457841326", "contact_email": "a@b.test"}
+    assert client.post("/merchant/apply", json=body, headers=_auth_header("new-seller")).status_code == 422
+
+
+def _open_dispute(client, sub_id, reason="unopened_withdrawal", **extra):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+
+    body = {"user_id": buyer, "reason": reason, "hygiene_seal_intact": True, **extra}
+    if reason != "unopened_withdrawal":
+        body.setdefault("description", "Kutu ezik geldi, şişe çatlak.")
+    res = client.post(f"/marketplace/sub-orders/{sub_id}/disputes", json=body, headers=_auth_header(buyer))
+    assert res.status_code == 200, res.text
+    return res.json()["id"]
+
+
+def _seller_sub(client, sub_id):  # noqa: F811
+    return next(s for s in _merchant_subs(client).json()["sub_orders"] if s["id"] == sub_id)
+
+
+def test_seller_accepts_withdrawal_then_refunds_on_return(client):  # noqa: F811
+    _paid, sub = _delivered_sub(client, "idem-panel-sw")
+    did = _open_dispute(client, sub["id"])
+    base = f"/merchant/{REBI_1P_MERCHANT_ID}/disputes/{did}"
+    h = _auth_header(OPS)
+
+    seen = _seller_sub(client, sub["id"])
+    assert seen["status"] == "dispute_opened" and seen["disputes"][0]["status"] == "merchant_review"
+
+    # Ürün gelmeden "geri ulaştı" denemez.
+    assert client.post(f"{base}/return-received", headers=h).status_code == 409
+    acc = client.post(f"{base}/respond", json={"accept": True, "note": "Anlaşmalı kargo kodu: 123"}, headers=h)
+    assert acc.status_code == 200 and acc.json()["dispute"]["status"] == "return_shipping"
+    assert client.post(f"{base}/respond", json={"accept": True, "note": "tekrar"}, headers=h).status_code == 409
+
+    done = client.post(f"{base}/return-received", headers=h)
+    assert done.status_code == 200, done.text
+    assert done.json()["dispute"]["status"] == "approved_refund" and done.json()["dispute"]["refunded_minor"] > 0
+    assert _seller_sub(client, sub["id"])["status"] == "returned_refunded"
+    # Sonuçlanmış talep yönetimden yeniden çözülemez.
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    again = client.post(f"/admin/marketplace/disputes/{did}/resolve", json={"approve_refund": False, "resolution_note": "geç"}, headers=admin)
+    assert again.status_code == 409
+
+
+def test_seller_accepting_defect_refunds_immediately(client):  # noqa: F811
+    _paid, sub = _delivered_sub(client, "idem-panel-sd")
+    did = _open_dispute(client, sub["id"], reason="damaged_in_transit")
+    res = client.post(f"/merchant/{REBI_1P_MERCHANT_ID}/disputes/{did}/respond", json={"accept": True, "note": "Özür dileriz."},
+                      headers=_auth_header(OPS))
+    assert res.status_code == 200 and res.json()["dispute"]["status"] == "approved_refund"
+
+
+def test_seller_objection_goes_to_rebi_not_rejection(client):  # noqa: F811
+    _paid, sub = _delivered_sub(client, "idem-panel-so")
+    did = _open_dispute(client, sub["id"], reason="wrong_item")
+    h = _auth_header(OPS)
+    res = client.post(f"/merchant/{REBI_1P_MERCHANT_ID}/disputes/{did}/respond", json={"accept": False, "note": "Doğru ürün gönderildi, fotoğraf var."}, headers=h)
+    assert res.status_code == 200 and res.json()["dispute"]["status"] == "admin_arbitration"
+    assert client.post(f"/merchant/{REBI_1P_MERCHANT_ID}/disputes/{did}/respond", json={"accept": True, "note": "vazgeçtim"}, headers=h).status_code == 409
+
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    ov = client.get("/admin/marketplace/overview", headers=admin).json()
+    d = next(x for x in ov["open_disputes"] if x["id"] == did)
+    assert d["merchant_note"].startswith("Doğru ürün")
+
+    # Başka satıcı ya da yetkisiz kullanıcı dokunamaz.
+    get_marketplace_repo().add_merchant_member("other-merchant-id", OPS)
+    assert client.post(f"/merchant/other-merchant-id/disputes/{did}/respond", json={"accept": True, "note": "xxx"}, headers=h).status_code == 404
+    assert client.post(f"/merchant/{REBI_1P_MERCHANT_ID}/disputes/{did}/respond", json={"accept": True, "note": "xxx"},
+                       headers=_auth_header("intruder")).status_code == 403
+
+
+def test_buyer_can_report_defect_after_confirming_delivery_once(client):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+
+    _paid, sub = _delivered_sub(client, "idem-panel-after")
+    h = _auth_header(buyer)
+    ok = client.post(f"/marketplace/sub-orders/{sub['id']}/confirm-delivery", params={"user_id": buyer}, headers=h)
+    assert ok.status_code == 200, ok.text
+    assert _seller_sub(client, sub["id"])["status"] == "completed"
+
+    did = _open_dispute(client, sub["id"], reason="expired_product")
+    d = get_marketplace_repo().get_dispute(did)
+    assert d["after_completion"] is True
+    # Tamamlanmış pakette kalemler aktarılmış kalır (iade satıcı bakiyesinden düşer).
+    assert all(it["escrow_status"] == "approved" for it in get_marketplace_repo().list_sub_order_items(sub["id"]))
+
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    res = client.post(f"/admin/marketplace/disputes/{did}/resolve", json={"approve_refund": False, "resolution_note": "SKT uygun."}, headers=admin)
+    assert res.status_code == 200
+    assert _seller_sub(client, sub["id"])["status"] == "completed"
+    again = client.post(f"/marketplace/sub-orders/{sub['id']}/disputes",
+                        json={"user_id": buyer, "reason": "wrong_item", "description": "Yine yanlış ürün geldi bence."}, headers=h)
+    assert again.status_code == 409 and again.json()["detail"]["code"] == "dispute_already_decided"
+
+
+
+def test_refund_after_completion_reverses_released_balance(client, monkeypatch):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+    import marketplace.service as svc
+
+    seen = {}
+    real = svc.build_refund_journal
+
+    def spy(**kw):
+        seen["released"] = kw["already_released_from_escrow"]
+        return real(**kw)
+
+    monkeypatch.setattr(svc, "build_refund_journal", spy)
+    _paid, sub = _delivered_sub(client, "idem-panel-rel")
+    client.post(f"/marketplace/sub-orders/{sub['id']}/confirm-delivery", params={"user_id": buyer}, headers=_auth_header(buyer))
+    did = _open_dispute(client, sub["id"], reason="damaged_in_transit")
+    res = client.post(f"/merchant/{REBI_1P_MERCHANT_ID}/disputes/{did}/respond", json={"accept": True, "note": "Özür dileriz."},
+                      headers=_auth_header(OPS))
+    assert res.status_code == 200 and res.json()["dispute"]["status"] == "approved_refund"
+    assert seen["released"] is True, "aktarılmış para satıcının serbest bakiyesinden geri alınmalı"
+
+
+def test_escrow_auto_releases_after_window_without_buyer_confirmation(client):  # noqa: F811
+    from datetime import datetime, timedelta, timezone
+
+    from marketplace.service import MarketplaceService
+
+    repo = get_marketplace_repo()
+    _paid, due = _delivered_sub(client, "idem-panel-due")
+    _paid2, fresh = _delivered_sub(client, "idem-panel-fresh")
+    _paid3, disputed = _delivered_sub(client, "idem-panel-disp")
+    _open_dispute(client, disputed["id"], reason="wrong_item")
+
+    past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    for sid in (due["id"], disputed["id"]):
+        s = repo.get_sub_order(sid)
+        s["escrow_release_at"] = past
+        repo.save_sub_order(s)
+
+    # Yetkisiz kullanıcı tetikleyemez; yönetici elle tetikler.
+    assert client.post("/admin/marketplace/escrow/release-due", headers=_auth_header("intruder")).status_code == 403
+    res = client.post("/admin/marketplace/escrow/release-due", headers=_auth_header(ADMIN, role="marketplace_admin"))
+    assert res.status_code == 200, res.text
+    assert due["id"] in res.json()["completed"]
+    assert fresh["id"] not in res.json()["completed"], "süresi dolmayan paket beklemeli"
+    assert disputed["id"] not in res.json()["completed"], "açık talepli paketin parası aktarılmaz"
+    assert repo.get_sub_order(due["id"])["status"] == "completed"
+    assert repo.get_sub_order(fresh["id"])["status"] == "delivered"
+    assert repo.get_sub_order(disputed["id"])["status"] == "dispute_opened"
+    assert all(it["escrow_status"] == "approved" for it in repo.list_sub_order_items(due["id"]))
+
+    # Tekrar çalıştırmak bir şey değiştirmez.
+    again = MarketplaceService(repo).release_due_escrow()
+    assert due["id"] not in again["completed"] and again["failed"] == []
+
+
+def test_escrow_loop_is_off_when_disabled(monkeypatch):
+    from marketplace import escrow_loop
+
+    monkeypatch.setenv("MARKETPLACE_ESCROW_LOOP", "0")
+    assert escrow_loop.start_escrow_loop() is False
+    monkeypatch.setenv("MARKETPLACE_ESCROW_INTERVAL_SECONDS", "5")
+    assert escrow_loop._interval_seconds() == 60
+
+
+def test_return_photos_upload_and_reach_seller_only_as_signed_links(client):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+
+    _paid, sub = _delivered_sub(client, "idem-panel-photo")
+    h = _auth_header(buyer)
+    url = f"/marketplace/sub-orders/{sub['id']}/return-photos"
+    jpeg = b"\xff\xd8\xff\xe0" + b"0" * 64
+
+    up = client.post(url, params={"user_id": buyer}, files={"file": ("kutu.jpg", jpeg, "image/jpeg")}, headers=h)
+    assert up.status_code == 200, up.text
+    path = up.json()["path"]
+    assert path.startswith(f"{buyer}/{sub['id']}/")
+
+    fake = client.post(url, params={"user_id": buyer}, files={"file": ("x.jpg", b"<html>", "image/jpeg")}, headers=h)
+    assert fake.status_code == 400
+    other = client.post(url, params={"user_id": "someone"}, files={"file": ("x.jpg", jpeg, "image/jpeg")},
+                        headers=_auth_header("someone"))
+    assert other.status_code == 404
+
+    disputes = f"/marketplace/sub-orders/{sub['id']}/disputes"
+    base = {"user_id": buyer, "reason": "damaged_in_transit", "description": "Kutu ezik geldi, şişe çatlak."}
+    for bad in (["https://evil.test/a.jpg"], [f"someone/{sub['id']}/{'a' * 32}.jpg"]):
+        res = client.post(disputes, json={**base, "evidence_photos": bad}, headers=h)
+        assert res.status_code == 422, bad
+    ok = client.post(disputes, json={**base, "evidence_photos": [path]}, headers=h)
+    assert ok.status_code == 200, ok.text
+
+    seen = _seller_sub(client, sub["id"])["disputes"][0]
+    assert seen["photos"] == [f"memory://return-photos/{path}"]
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    ov = client.get("/admin/marketplace/overview", headers=admin).json()
+    assert next(d for d in ov["open_disputes"] if d["id"] == ok.json()["id"])["photos"]
+    mine = client.get("/marketplace/orders", params={"user_id": buyer}, headers=h).json()["orders"]
+    d = next(d for o in mine for s in o["sub_orders"] for d in s.get("disputes", []) if s["id"] == sub["id"])
+    assert d["photo_count"] == 1 and "evidence_photos" not in d
+
+
+def test_account_deletion_removes_return_photos():
+    from marketplace.return_photos import remove_user_photos
+
+    class Bucket:
+        def __init__(self):
+            self.files = {"u1/s1/a.jpg", "u1/s2/b.jpg", "u2/s3/c.jpg"}
+            self.removed = []
+
+        def list(self, prefix, _opts):
+            parts = prefix.split("/")
+            if len(parts) == 1:
+                return [{"name": n} for n in sorted({f.split("/")[1] for f in self.files if f.startswith(prefix + "/")})]
+            return [{"name": f.split("/")[2]} for f in self.files if f.startswith(prefix + "/")]
+
+        def remove(self, paths):
+            self.removed += paths
+            self.files -= set(paths)
+
+    class Storage:
+        def __init__(self):
+            self.b = Bucket()
+
+        def from_(self, _name):
+            return self.b
+
+    class Client:
+        storage = Storage()
+
+    c = Client()
+    assert remove_user_photos(c, "u1", lambda e: False) == 2
+    assert c.storage.b.files == {"u2/s3/c.jpg"}

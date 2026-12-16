@@ -14,6 +14,7 @@ os.environ.setdefault(
 os.environ.setdefault("API_DOCS_ENABLED", "1")
 # Pazaryeri canlıda varsayılan kapalı; testler açık modda çalışır.
 os.environ.setdefault("MARKETPLACE_ENABLED", "1")
+os.environ.setdefault("MARKETPLACE_ESCROW_LOOP", "0")
 
 from main import app
 

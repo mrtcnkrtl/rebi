@@ -109,6 +109,98 @@ function AddressBlock({ shipTo, t }) {
   );
 }
 
+/** Satıcının yanıt vereceği iade talebi: kabul / itiraz; cayma kabulünden sonra "ürün geri ulaştı". */
+function DisputeBox({ dispute, merchantId, onChanged, lang, t }) {
+  const { busy, error, run } = useAction();
+  const [mode, setMode] = useState("");
+  const [note, setNote] = useState("");
+  const act = async (key, fn) => {
+    if (await run(key, fn)) onChanged();
+  };
+  const withdrawal = dispute.reason === "unopened_withdrawal";
+  return (
+    <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50/60 p-3 text-sm">
+      <p className="font-semibold text-ink">
+        {t(`panel.reason_${dispute.reason}`, { defaultValue: dispute.reason })} · {t(`shop.returnStatus_${dispute.status}`)}
+      </p>
+      <p className="text-xs text-ink-soft">
+        {fmtDate(dispute.created_at, lang)}
+        {withdrawal ? ` · ${dispute.hygiene_seal_intact ? t("panel.sealIntact") : t("panel.sealOpen")}` : ""}
+      </p>
+      {dispute.description ? <p className="mt-2 rounded-lg bg-white p-2">{dispute.description}</p> : null}
+      {dispute.photos?.length ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {dispute.photos.map((url, i) => (
+            <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-teal-800 underline">
+              {t("panel.photoN", { n: i + 1 })}
+            </a>
+          ))}
+        </div>
+      ) : null}
+      {dispute.merchant_note ? (
+        <p className="mt-2 text-xs text-ink-soft">
+          {t("panel.yourNote")}: “{dispute.merchant_note}”
+        </p>
+      ) : null}
+
+      {dispute.status === "merchant_review" ? (
+        mode ? (
+          <div className="mt-3 space-y-2">
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              rows={2}
+              maxLength={500}
+              placeholder={mode === "accept" ? (withdrawal ? t("panel.acceptReturnNoteHint") : t("panel.acceptRefundNoteHint")) : t("panel.objectNoteHint")}
+              aria-label={t("panel.note")}
+              className={`${input} w-full py-2`}
+            />
+            <p className="text-xs text-ink-soft">
+              {mode === "accept" ? (withdrawal ? t("panel.acceptReturnExplain") : t("panel.acceptRefundExplain")) : t("panel.objectExplain")}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={btnPrimary}
+                disabled={busy !== "" || note.trim().length < 3}
+                onClick={() => act("respond", () => panelApi.respondDispute(merchantId, dispute.id, mode === "accept", note.trim()))}
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {mode === "accept" ? t("panel.confirmAcceptReturn") : t("panel.confirmObject")}
+              </button>
+              <button type="button" className={btnGhost} onClick={() => setMode("")}>
+                {t("panel.cancel")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnPrimary} onClick={() => setMode("accept")}>
+              <Check className="h-4 w-4" />
+              {t("panel.acceptReturn")}
+            </button>
+            <button type="button" className={btnGhost} onClick={() => setMode("object")}>
+              {t("panel.object")}
+            </button>
+          </div>
+        )
+      ) : null}
+
+      {dispute.status === "return_shipping" ? (
+        <div className="mt-3">
+          <button type="button" className={btnPrimary} disabled={busy !== ""} onClick={() => act("received", () => panelApi.returnReceived(merchantId, dispute.id))}>
+            {busy === "received" ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}
+            {t("panel.returnReceived")}
+          </button>
+          <p className="mt-1 text-xs text-ink-soft">{t("panel.returnReceivedHint")}</p>
+        </div>
+      ) : null}
+      {dispute.status === "admin_arbitration" ? <p className="mt-2 text-xs text-ink-soft">{t("panel.withRebi")}</p> : null}
+      <ErrorLine text={error} />
+    </div>
+  );
+}
+
 function SubOrderCard({ sub, merchantId, onChanged, lang, t }) {
   const { busy, error, run } = useAction();
   const [rejecting, setRejecting] = useState(false);
@@ -159,6 +251,12 @@ function SubOrderCard({ sub, merchantId, onChanged, lang, t }) {
           <AddressBlock shipTo={sub.ship_to} t={t} />
         </div>
       ) : null}
+
+      {(sub.disputes || [])
+        .filter((d) => ["merchant_review", "return_shipping", "admin_arbitration", "opened"].includes(d.status))
+        .map((d) => (
+          <DisputeBox key={d.id} dispute={d} merchantId={merchantId} onChanged={onChanged} lang={lang} t={t} />
+        ))}
 
       {cargo?.tracking_number ? (
         <p className="mt-3 text-sm">
@@ -298,6 +396,11 @@ function SellerOrders({ merchant, lang, t }) {
         <RefreshCw className="h-4 w-4" />
         {t("panel.refresh")}
       </button>
+      {g.returns.length ? (
+        <Section title={t("panel.groupReturns")} count={g.returns.length} hint={t("panel.groupReturnsHint")}>
+          {list(g.returns)}
+        </Section>
+      ) : null}
       <Section title={t("panel.groupNew")} count={g.new.length} hint={t("panel.groupNewHint")}>
         {list(g.new)}
       </Section>
@@ -509,7 +612,22 @@ function AdminView({ lang, t }) {
                 {fmtDate(d.created_at, lang)} · {t(`panel.reason_${d.reason}`, { defaultValue: d.reason })} ·{" "}
                 {d.hygiene_seal_intact ? t("panel.sealIntact") : t("panel.sealOpen")}
               </p>
+              <p className="text-ink-soft">{t(`shop.returnStatus_${d.status}`)}</p>
               {d.description ? <p className="mt-2 rounded-xl bg-paper p-2">{d.description}</p> : null}
+              {d.photos?.length ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {d.photos.map((url, i) => (
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-teal-800 underline">
+                      {t("panel.photoN", { n: i + 1 })}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {d.merchant_note ? (
+                <p className="mt-2 text-ink-soft">
+                  {t("panel.sellerNote")}: “{d.merchant_note}”
+                </p>
+              ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 <NoteAction label={t("panel.refund")} confirmLabel={t("panel.refundConfirm")} onSubmit={after((note) => panelApi.resolveDispute(d.id, true, note))} t={t} />
                 <NoteAction label={t("panel.rejectDispute")} confirmLabel={t("panel.rejectDispute")} tone="ghost" onSubmit={after((note) => panelApi.resolveDispute(d.id, false, note))} t={t} />
@@ -527,7 +645,11 @@ function AdminView({ lang, t }) {
             <article key={m.id} className="rounded-2xl border border-rule bg-white p-4 text-sm">
               <p className="font-semibold">{m.display_name}</p>
               <p className="text-ink-soft">
-                {m.legal_name} · {m.tax_office} / {m.tax_no} · {m.contact_email}
+                {m.legal_name} · {m.tax_office} / {m.tax_no}
+                {m.mersis_no ? ` · MERSİS ${m.mersis_no}` : ""}
+              </p>
+              <p className="text-ink-soft">
+                {[m.legal_address, m.contact_email, m.contact_phone].filter(Boolean).join(" · ")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <NoteAction label={t("panel.approve")} confirmLabel={t("panel.approve")} onSubmit={after((note) => panelApi.decideKyc(m.id, true, note))} t={t} />

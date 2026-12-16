@@ -61,6 +61,7 @@ def seed_rebi_first_party(repo: InMemoryMarketplaceRepository, *, with_initial_o
             "cancel_rate": 0.0,
             "sla_score": 100.0,
             "contact_email": "sosyal@rebiovil.com",
+            "legal_address": "Hacıhalil Mah. 1207. Sk. No: 1 İç Kapı No: 5 Gebze / Kocaeli",
             "contact_phone": "",
             "created_at": now_iso,
         }

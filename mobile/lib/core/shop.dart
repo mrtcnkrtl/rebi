@@ -278,18 +278,33 @@ class ShopApi {
   }
 
   /// Teslim edilmiş paket için cayma / sorun talebi.
+  /// İade fotoğrafı: sunucu özel depoya kaydeder; dönen yol talep açılırken gönderilir.
+  Future<String> uploadReturnPhoto(String userId, String subOrderId, List<int> bytes, String filename) async {
+    final res = await apiUploadBytes('/marketplace/sub-orders/${Uri.encodeComponent(subOrderId)}/return-photos', bytes, filename,
+        query: {'user_id': userId});
+    if (!res.ok) throw _fail(res);
+    return '${res.data['path'] ?? ''}';
+  }
+
   Future<void> openReturn(String userId, String subOrderId,
-      {required String reason, bool hygieneSealIntact = false, String description = '', String? itemId}) async {
+      {required String reason,
+      bool hygieneSealIntact = false,
+      String description = '',
+      String? itemId,
+      List<String> photos = const []}) async {
     final res = await apiPost('/marketplace/sub-orders/${Uri.encodeComponent(subOrderId)}/disputes', {
       'user_id': userId,
       'reason': reason,
       'hygiene_seal_intact': hygieneSealIntact,
       'description': description.isEmpty ? null : description,
       'sub_order_item_id': itemId,
+      'evidence_photos': photos,
     });
     if (!res.ok) throw _fail(res);
   }
 }
+
+const returnPhotoLimit = 5;
 
 const returnReasons = [
   'unopened_withdrawal',

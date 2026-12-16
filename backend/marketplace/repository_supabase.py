@@ -363,12 +363,16 @@ class SupabaseMarketplaceRepository:
     def get_sub_order(self, sub_order_id: str) -> Optional[dict[str, Any]]:
         return self._one("sub_orders", id=sub_order_id)
 
-    def list_sub_orders(self, *, order_id: Optional[str] = None, merchant_id: Optional[str] = None) -> list[dict[str, Any]]:
+    def list_sub_orders(
+        self, *, order_id: Optional[str] = None, merchant_id: Optional[str] = None, status: Optional[str] = None
+    ) -> list[dict[str, Any]]:
         filters = []
         if order_id:
             filters.append(("eq", "order_id", order_id))
         if merchant_id:
             filters.append(("eq", "merchant_id", merchant_id))
+        if status:
+            filters.append(("eq", "status", status))
         return [_from_row(r) for r in self._select("sub_orders", filters, "created_at", True)]
 
     def save_sub_order_item(self, item: dict[str, Any]) -> dict[str, Any]:

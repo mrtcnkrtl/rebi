@@ -62,7 +62,7 @@ export async function fetchMyOrder(userId, orderId) {
 }
 
 /** Teslim edilmiş paket için cayma / sorun talebi. */
-export async function openReturnRequest(userId, subOrderId, { reason, hygieneSealIntact, description, itemId }) {
+export async function openReturnRequest(userId, subOrderId, { reason, hygieneSealIntact, description, itemId, photos }) {
   const res = await fetch(`${API_URL}/marketplace/sub-orders/${encodeURIComponent(subOrderId)}/disputes`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await apiAuthHeaders()) },
@@ -72,9 +72,25 @@ export async function openReturnRequest(userId, subOrderId, { reason, hygieneSea
       hygiene_seal_intact: Boolean(hygieneSealIntact),
       description: description || null,
       sub_order_item_id: itemId || null,
+      evidence_photos: photos || [],
     }),
   });
   return readJson(res, "return_failed");
+}
+
+export const RETURN_PHOTO_LIMIT = 5;
+
+/** İade talebine fotoğraf: sunucu özel depoya kaydeder, dönen `path` talep açılırken gönderilir. */
+export async function uploadReturnPhoto(userId, subOrderId, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const q = new URLSearchParams({ user_id: userId });
+  const res = await fetch(`${API_URL}/marketplace/sub-orders/${encodeURIComponent(subOrderId)}/return-photos?${q}`, {
+    method: "POST",
+    headers: { ...(await apiAuthHeaders()) },
+    body: form,
+  });
+  return readJson(res, "photo_upload_failed");
 }
 
 export const RETURN_REASONS = [

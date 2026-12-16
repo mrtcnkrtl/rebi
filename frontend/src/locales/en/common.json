@@ -871,7 +871,14 @@
     "returnStatus_return_shipping": "Awaiting return shipment",
     "returnStatus_admin_arbitration": "Rebi is reviewing",
     "returnStatus_approved_refund": "Approved",
-    "returnStatus_rejected": "Rejected"
+    "returnStatus_rejected": "Rejected",
+    "returnShipBack": "The seller accepted your request. Send the product back within 10 days using the details below; once it reaches the seller, the amount you paid is refunded.",
+    "returnPhotos": "Photos (optional)",
+    "returnPhotoAdd": "Add photo",
+    "returnPhotoRemove": "Remove",
+    "returnPhotoHint": "Up to {{count}} photos; a dented box, wrong product or expiry label speeds up the review. Only the seller and Rebi see them.",
+    "returnPhotoFailed": "The photo could not be uploaded; try again shortly.",
+    "returnPhotoCount": "{{count}} photo(s) attached"
   },
   "panel": {
     "title": "Seller panel",
@@ -950,6 +957,24 @@
     "carrier_ptt": "PTT Kargo",
     "carrier_surat": "Sürat Kargo",
     "carrier_hepsijet": "HepsiJET",
-    "carrier_kolaygelsin": "Kolay Gelsin"
+    "carrier_kolaygelsin": "Kolay Gelsin",
+    "groupReturns": "Return requests",
+    "groupReturnsHint": "The buyer's withdrawal or problem report. You can accept it or object so that Rebi decides.",
+    "acceptReturn": "Accept",
+    "object": "Object",
+    "acceptReturnNoteHint": "Return shipping details for the buyer (carrier, code)",
+    "acceptRefundNoteHint": "Note to the buyer",
+    "objectNoteHint": "Reason for your objection (sent to Rebi)",
+    "acceptReturnExplain": "The buyer sends the product back within 10 days; once it reaches you, refund with \"Product returned\".",
+    "acceptRefundExplain": "Defective product: the amount paid is refunded to the buyer right away.",
+    "objectExplain": "The request is not rejected; Rebi reviews both sides and decides.",
+    "confirmAcceptReturn": "Accept",
+    "confirmObject": "Send to Rebi",
+    "returnReceived": "Product returned, refund now",
+    "returnReceivedHint": "The amount paid is refunded to the buyer's payment method.",
+    "withRebi": "Rebi is reviewing; the decision will appear here.",
+    "yourNote": "Your note",
+    "sellerNote": "Seller's note",
+    "photoN": "Photo {{n}}"
   }
 }
