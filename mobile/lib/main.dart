@@ -14,6 +14,7 @@ import 'core/firebase_push.dart';
 import 'core/i18n.dart';
 import 'core/local_notifications.dart';
 import 'core/local_store.dart';
+import 'core/server_crash.dart';
 import 'core/story/journey_remote.dart';
 import 'core/notification_ports.dart';
 import 'router.dart';
@@ -25,11 +26,12 @@ Future<void> main() async {
   _installErrorBoundary();
   // Firebase yalnızca proje dosyaları eklenip FIREBASE_ENABLED=true verildiğinde başlatılır.
   final PushClient push = Env.firebaseEnabled ? await FirebasePushClient.create() : const NoPushClient();
-  // Hata raporlama Firebase'e bağlı: yalnızca Firebase gerçekten başlatıldıysa Crashlytics devreye girer.
-  if (Env.firebaseEnabled && Firebase.apps.isNotEmpty) {
-    final reporter = await FirebaseCrashReporter.create();
-    if (reporter != null) CrashReporting.reporter = reporter;
-  }
+  // Hata raporlama: Firebase açık ve başlatıldıysa Crashlytics; değilse kendi API'miz → Supabase
+  // (`app_error_reports`). Debug derlemelerinde konsolda kalır (geliştirme hataları tabloyu doldurmasın).
+  CrashReporter? reporter;
+  if (Env.firebaseEnabled && Firebase.apps.isNotEmpty) reporter = await FirebaseCrashReporter.create();
+  if (reporter == null && !kDebugMode) reporter = ServerCrashReporter();
+  if (reporter != null) CrashReporting.reporter = reporter;
   runApp(RebiApp(notifier: await LocalNotificationsNotifier.create(), push: push, journeyRemote: const ApiJourneyRemote()));
 }
 

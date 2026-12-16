@@ -24,6 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from config import SUPABASE_URL, SUPABASE_SERVICE_KEY, CORS_ORIGINS, get_logger
 from privacy_incident import parse_discovered_at, record_privacy_incident
+from client_errors import ClientErrorsRequest, maybe_purge as _purge_client_errors, record_reports as _record_client_errors, sanitize as _sanitize_client_errors
 from supabase_client import get_shared_client
 from async_bridge import configure_threadpool, run_async, run_sync
 from weather_service import FALLBACK as WEATHER_FALLBACK, fetch_weather_live, search_places
@@ -164,6 +165,7 @@ from rate_limit import (
     LIMIT_SUBSCRIPTION_SYNC,
     LIMIT_SALES_CONSENT,
     LIMIT_PRIVACY_INCIDENT,
+    LIMIT_CLIENT_ERRORS,
     LIMIT_INTRO_SEEN,
     LIMIT_STORE,
     LIMIT_STORE_CHECKOUT,
@@ -1950,6 +1952,28 @@ def intro_seen_post(request: Request):
 
     mark_intro_seen(get_client_ip(request))
     return {"ok": True, "seen": True}
+
+
+@app.post(
+    "/client/errors",
+    tags=["meta"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_CLIENT_ERRORS))],
+)
+def client_errors_post(req: ClientErrorsRequest):
+    """Mobil uygulamanın hata/çökme raporları (Crashlytics yerine Supabase `app_error_reports`). Oturum gerekmez;
+    kullanıcı kimliği ve IP saklanmaz. Yazılamazsa uygulamayı etkilememesi için yine 202 döner."""
+    try:
+        rows = _sanitize_client_errors(req)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    supabase = get_supabase()
+    accepted = 0
+    try:
+        accepted = _record_client_errors(supabase, rows)
+        _purge_client_errors(supabase)
+    except Exception as e:
+        log.warning("Hata raporu yazılamadı: %s", e)
+    return JSONResponse(status_code=202, content={"accepted": accepted})
 
 
 def _load_store_product_rows() -> list[dict]:

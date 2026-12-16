@@ -10,7 +10,7 @@ kişi (ve KVKK danışmanı) okuyup onaylamalıdır. Tıbbi iddia yoktur ("tedav
 | Alan | Değer |
 | --- | --- |
 | Paket / bundle | Android ve iOS `com.rebiovil.mobile` |
-| Sürüm | 1.3.0 (derleme 26) — Cilt yolculuğu sürümü |
+| Sürüm | 1.3.1 (derleme 27) — kesin konum izni kaldırıldı, hata raporları kendi sunucumuzda, makyaj → temizleme hatırlatması düzeltmesi (1.3.0 (26): Cilt yolculuğu) |
 | Kategori (öneri) | **Play:** Güzellik (Beauty). **App Store:** Yaşam Tarzı (Lifestyle). "Sağlık ve Fitness" seçmek sağlık incelemesini ağırlaştırır; Rebi tanı koymadığı için gerekmez |
 | Fiyat | Ücretsiz, **reklam içerir** (ücretsiz kullanıcıya AdMob banner). **Uygulama içi satın alma var**: Rebi Plus / Pro / Max, aylık ve yıllık abonelik (RevenueCat; `MOBIL-ABONELIK.md`). Play "Reklam içerir" beyanı **Evet** olmalı |
 | Yaş derecelendirmesi | Çocuklara yönelik değil; sağlık / sohbet içerikli, kullanıcı içeriği yok (`MOBIL-YAYIN.md` §8) |
@@ -33,7 +33,9 @@ kişi (ve KVKK danışmanı) okuyup onaylamalıdır. Tıbbi iddia yoktur ("tedav
 - **Yenilikler / sürüm notu** (Play ≤500, iOS ≤4000):
 
 ```text
-Yeni: Rebi ile Cilt yolculuğu! Günde iki dakikalık bölümlerle cildini tanı, gerçek hayatta minik görevlerle seri yap; cilt sorununa göre sana özel yol açılır. Ayrıca erişilebilirlik iyileştirmeleri ve hata düzeltmeleri.
+1.3.1: Makyaj yaptım dediğin akşam temizleme hatırlatması artık uygulama kapalıyken de kuruluyor. Konum yalnızca yaklaşık (~1 km) kullanılıyor; kesin konum izni kaldırıldı. Daha hızlı hata düzeltmeleri için iyileştirmeler.
+
+(1.3.0) Yeni: Rebi ile Cilt yolculuğu! Günde iki dakikalık bölümlerle cildini tanı, gerçek hayatta minik görevlerle seri yap; cilt sorununa göre sana özel yol açılır.
 ```
 
 ## 3. English
@@ -49,7 +51,9 @@ Yeni: Rebi ile Cilt yolculuğu! Günde iki dakikalık bölümlerle cildini tanı
 - **What's new:**
 
 ```text
-New: Skin Journey with Rebi! Get to know your skin in two-minute chapters, keep a streak with tiny real-life tasks, and unlock a path tailored to your skin concern. Plus accessibility improvements and bug fixes.
+1.3.1: When you log makeup, the evening cleansing reminder is now set even if the app is closed. Location is approximate only (~1 km); the precise location permission has been removed. Improvements for faster bug fixes.
+
+(1.3.0) New: Skin Journey with Rebi! Get to know your skin in two-minute chapters, keep a streak with tiny real-life tasks, and unlock a path tailored to your skin concern.
 ```
 
 ## 4. Ekran görüntüleri
@@ -108,7 +112,8 @@ Veri tablosu ve işleyiciler [`MOBIL-YAYIN.md` §8](MOBIL-YAYIN.md)'dedir ve `Pr
 - **2026-12-15 Konsol kontrolü:** Reklam, Reklam kimliği ve Veri güvenliği (paylaşılan: yaklaşık konum, uygulama
   işlemleri, cihaz kimlikleri → reklam; toplanan: ad, e-posta, kimlikler, işlem geçmişi, mesajlar, fotoğraflar, sağlık,
   kilitlenme/teşhis, uygulama etkinliği; silme bağlantısı `/destek`) güncel. "Konum izinleri" beyanı istenirse
-  **doldurmayın**: neden eski paketlerdeki `ACCESS_FINE_LOCATION`; 1.3.0'da yalnız yaklaşık konum var, paket yüklenince kalkar.
+  **doldurmayın**: neden eski paketlerdeki `ACCESS_FINE_LOCATION`; 1.3.1 (27) paketinde yalnız yaklaşık konum var, paket yüklenince kalkar.
+- **1.3.1'den beri kilitlenme/teşhis** Firebase Crashlytics'e değil kendi API'mize (Supabase `app_error_reports`, kullanıcı kimliği yok, 90 gün) gider. Veri güvenliğinde "Kilitlenme günlükleri / Teşhis" = **toplanır, paylaşılmaz** olarak kalır; değişiklik gerekmez.
 - Mağaza metninde "Reklam ve izleme yoktur" geçmemeli (eski metinde vardı, 2026-12-15'te kaldırıldı).
 
 ## 6. İnceleme notu (yapıştırılacak)
