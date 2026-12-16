@@ -313,10 +313,123 @@ class FakeBackend {
 
   List<http.Request> calls(String path) => requests.where((r) => pathOf(r) == path).toList();
 
+  // ── Mağaza (pazaryeri) ────────────────────────────────────────────────────
+  bool marketplaceOpen = false;
+  List<Map<String, dynamic>> shopProducts = [];
+  final List<Map<String, dynamic>> shopOrders = [];
+
+  /// Bir sonraki `POST /marketplace/checkout` bu hata koduyla (409) reddedilir.
+  String? checkoutFailCode;
+
+  static Map<String, dynamic> shopProduct(String slug, {int price = 54900, int stock = 5, String seller = 'Rebi Resmi Mağazası'}) => {
+        'slug': slug,
+        'name_tr': 'Ürün $slug',
+        'name_en': 'Product $slug',
+        'size_label': '30 ml',
+        'summary_tr': 'Kısa açıklama',
+        'buybox_winner': {
+          'offer_id': 'offer-$slug',
+          'price_minor': price,
+          'currency': 'TRY',
+          'merchant_name': seller,
+          'available_stock': stock,
+          'cargo_eligible': true,
+        },
+      };
+
+  Map<String, dynamic> _shopQuote(List items) {
+    final byOffer = {for (final p in shopProducts) (p['buybox_winner'] as Map)['offer_id']: p};
+    var subtotal = 0;
+    final lines = <Map<String, dynamic>>[];
+    for (final it in items.cast<Map>()) {
+      final p = byOffer[it['offer_id']]!;
+      final price = (p['buybox_winner'] as Map)['price_minor'] as int;
+      final qty = it['quantity'] as int;
+      subtotal += price * qty;
+      lines.add({'offer_id': it['offer_id'], 'slug': p['slug'], 'name_tr': p['name_tr'], 'quantity': qty, 'line_gross_minor': price * qty});
+    }
+    final fee = subtotal >= 75000 ? 0 : 5990;
+    return {
+      'sub_orders': [
+        {'merchant_id': 'm1', 'branch_id': 'b1', 'merchant_name': 'Rebi Resmi Mağazası', 'items': lines, 'delivery_fee_buyer_minor': fee},
+      ],
+      'unavailable': [],
+      'items_subtotal_minor': subtotal,
+      'delivery_total_minor': fee,
+      'grand_total_minor': subtotal + fee,
+      'currency': 'TRY',
+    };
+  }
+
+  http.Response? _shop(http.Request req, http.Response Function(Object body) ok) {
+    final path = pathOf(req);
+    final key = '${req.method} $path';
+    if (key == 'GET /store/status') return ok({'open': marketplaceOpen, 'marketplace': marketplaceOpen});
+    if (key == 'GET /marketplace/products') return ok({'products': shopProducts});
+    if (key == 'POST /marketplace/quote') return ok(_shopQuote((jsonDecode(req.body) as Map)['items'] as List));
+    if (key == 'POST /marketplace/checkout') {
+      final body = jsonDecode(req.body) as Map;
+      if (checkoutFailCode != null) {
+        final code = checkoutFailCode!;
+        checkoutFailCode = null;
+        return http.Response.bytes(utf8.encode(jsonEncode({'detail': {'code': code, 'message': 'Stok yok'}})), 409,
+            headers: {'content-type': 'application/json'});
+      }
+      final existing = shopOrders.where((o) => o['idempotency_key'] == body['idempotency_key']);
+      if (existing.isNotEmpty) return ok({'order': existing.first});
+      final q = _shopQuote(body['items'] as List);
+      final id = 'order-${shopOrders.length + 1}';
+      final order = <String, dynamic>{
+        'id': id,
+        'order_no': 'RB-TEST-${shopOrders.length + 1}',
+        'idempotency_key': body['idempotency_key'],
+        'return_url': body['return_url'],
+        'payment_status': 'pending',
+        'grand_total_minor': q['grand_total_minor'],
+        'currency': 'TRY',
+        'checkout_url': 'https://sandbox-cpp.iyzipay.com/?token=$id',
+        'created_at': '2026-12-16T10:00:00+00:00',
+        'shipping_address_snapshot': body['shipping_address'],
+        'sub_orders': [
+          {
+            'id': 'sub-$id',
+            'merchant_name': 'Rebi Resmi Mağazası',
+            'status': 'pending_payment',
+            'items': [
+              for (final l in (q['sub_orders'] as List).first['items'] as List)
+                {'id': 'it-${l['offer_id']}', 'quantity': l['quantity'], 'line_gross_minor': l['line_gross_minor'], 'product_snapshot': {'name_tr': l['name_tr']}},
+            ],
+          },
+        ],
+      };
+      shopOrders.add(order);
+      return ok({'order': order});
+    }
+    if (key == 'GET /marketplace/orders') return ok({'orders': shopOrders.reversed.toList()});
+    if (req.method == 'GET' && path.startsWith('/marketplace/orders/')) {
+      final id = Uri.decodeComponent(path.substring('/marketplace/orders/'.length));
+      final hit = shopOrders.where((o) => o['id'] == id);
+      if (hit.isEmpty) return http.Response('{"detail":"Sipariş bulunamadı."}', 404);
+      return ok({'order': hit.first});
+    }
+    return null;
+  }
+
+  /// Sahte ödeme sonucu: sipariş ödendi/başarısız olur.
+  void settleShopOrder(String id, String status) {
+    final o = shopOrders.firstWhere((o) => o['id'] == id);
+    o['payment_status'] = status;
+    for (final s in (o['sub_orders'] as List).cast<Map>()) {
+      s['status'] = status == 'paid' ? 'paid' : 'payment_failed';
+    }
+  }
+
   MockClient get client => MockClient((req) async {
         requests.add(req);
         http.Response ok(Object body) =>
             http.Response.bytes(utf8.encode(jsonEncode(body)), 200, headers: {'content-type': 'application/json'});
+        final shop = _shop(req, ok);
+        if (shop != null) return shop;
         switch ('${req.method} ${pathOf(req)}') {
           case 'GET /me/profile':
             if (profileOffline) throw const SocketException('çevrimdışı');

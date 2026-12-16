@@ -1833,5 +1833,29 @@
       "wrong": "senin cevabın, doğru değil",
       "placed": "Dizdiğin sıra: {{steps}}"
     }
+  },
+  "mobileShop": {
+    "title": "Mağaza",
+    "subtitle": "Rebi'nin seçtiği maddeler, kargoyla kapında.",
+    "add": "Sepete ekle",
+    "added": "{{product}} sepete eklendi",
+    "toCart": "Sepete git",
+    "inCart": "Sepette {{count}}",
+    "outOfStock": "Stokta yok",
+    "seller": "Satıcı: {{name}}",
+    "cartBar": "Sepet · {{count}} ürün · Ödemeye geç",
+    "loadFailed": "Mağaza yüklenemedi.",
+    "retry": "Yeniden dene",
+    "empty": "Şu an satışta ürün yok.",
+    "cartEmpty": "Sepetinde satın alınabilir ürün yok.",
+    "backToShop": "Mağazaya dön",
+    "payHint": "Ödeme sayfası tarayıcında açılır; bitirince Rebi'ye dönersin.",
+    "openFailed": "Ödeme sayfası açılamadı. Yeniden dene.",
+    "pendingBanner": "Yarım kalan bir ödemen var.",
+    "pendingCheck": "Durumu gör",
+    "reopenPayment": "Ödeme sayfasını yeniden aç",
+    "refresh": "Durumu yenile",
+    "demoNotice": "Deneme hesabıyla sipariş verilemez. Satın almak için kendi hesabınla giriş yap.",
+    "helpNote": "Siparişinle ilgili bir sorun olursa Hesap → Destek'ten bize yaz."
   }
 }

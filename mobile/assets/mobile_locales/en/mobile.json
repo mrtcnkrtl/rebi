@@ -1833,5 +1833,29 @@
       "wrong": "your answer, not correct",
       "placed": "Your order: {{steps}}"
     }
+  },
+  "mobileShop": {
+    "title": "Shop",
+    "subtitle": "Actives Rebi picked, delivered by cargo.",
+    "add": "Add to cart",
+    "added": "{{product}} added to cart",
+    "toCart": "View cart",
+    "inCart": "{{count}} in cart",
+    "outOfStock": "Out of stock",
+    "seller": "Seller: {{name}}",
+    "cartBar": "Cart · {{count}} items · Checkout",
+    "loadFailed": "The shop couldn't load.",
+    "retry": "Try again",
+    "empty": "Nothing is on sale right now.",
+    "cartEmpty": "There is nothing purchasable in your cart.",
+    "backToShop": "Back to shop",
+    "payHint": "The payment page opens in your browser; come back to Rebi when you're done.",
+    "openFailed": "The payment page couldn't open. Try again.",
+    "pendingBanner": "You have an unfinished payment.",
+    "pendingCheck": "Check status",
+    "reopenPayment": "Reopen payment page",
+    "refresh": "Refresh status",
+    "demoNotice": "Orders can't be placed with the demo account. Sign in with your own account to buy.",
+    "helpNote": "If something is wrong with your order, write to us from Account → Support."
   }
 }

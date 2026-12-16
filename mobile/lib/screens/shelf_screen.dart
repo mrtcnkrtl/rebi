@@ -9,6 +9,7 @@ import '../core/demo_user.dart';
 import '../core/haptics.dart';
 import '../core/i18n.dart';
 import '../core/shelf.dart';
+import '../core/shop.dart';
 import '../core/store_catalog.dart';
 import '../state/auth_controller.dart';
 import '../state/theme_controller.dart';
@@ -36,6 +37,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
   bool _busy = false;
   List<StoreProduct> _store = const [];
   bool _storeLoaded = false;
+  bool _inAppStore = false;
 
   @override
   void didChangeDependencies() {
@@ -49,6 +51,10 @@ class _ShelfScreenState extends State<ShelfScreen> {
       _storeLoaded = true;
       fetchStoreProducts().then((list) {
         if (mounted) setState(() => _store = list);
+      });
+      // Pazaryeri açıksa mağaza uygulamanın içinde; kapalıyken eskisi gibi web vitrini.
+      const ShopApi().marketplaceOpen().then((open) {
+        if (mounted) setState(() => _inAppStore = open);
       });
     }
   }
@@ -104,6 +110,10 @@ class _ShelfScreenState extends State<ShelfScreen> {
   }
 
   Future<void> _openStore([StoreProduct? product]) async {
+    if (_inAppStore) {
+      context.push('/dashboard/shop');
+      return;
+    }
     final url = Uri.parse(product?.pageUrl ?? Env.storePageUrl);
     await launchUrl(url, mode: LaunchMode.externalApplication);
   }

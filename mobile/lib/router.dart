@@ -18,6 +18,9 @@ import 'screens/profile_screen.dart';
 import 'screens/reminders_screen.dart';
 import 'screens/routine/routine_edit_screen.dart';
 import 'screens/shelf_screen.dart';
+import 'screens/shop/checkout_screen.dart';
+import 'screens/shop/orders_screen.dart';
+import 'screens/shop/shop_screen.dart';
 import 'screens/subscribe_screen.dart';
 import 'screens/themes_screen.dart';
 import 'state/auth_controller.dart';
@@ -185,6 +188,13 @@ GoRouter buildRouter(AuthController auth, {bool splash = false}) {
             pageBuilder: (context, state) => _fadeThroughPage(state, ChatScreen(initialPrompt: _extraMap(state.extra)?['prompt'] as String?)),
           ),
           GoRoute(path: '/dashboard/shelf', pageBuilder: (context, state) => _fadeThroughPage(state, const ShelfScreen())),
+          GoRoute(path: '/dashboard/shop', pageBuilder: (context, state) => _fadeThroughPage(state, const ShopScreen())),
+          GoRoute(path: '/dashboard/shop/checkout', pageBuilder: (context, state) => _fadeThroughPage(state, const CheckoutScreen())),
+          GoRoute(path: '/dashboard/shop/orders', pageBuilder: (context, state) => _fadeThroughPage(state, const OrdersScreen())),
+          GoRoute(
+            path: '/dashboard/shop/order/:id',
+            pageBuilder: (context, state) => _fadeThroughPage(state, OrderResultScreen(orderId: state.pathParameters['id'] ?? '')),
+          ),
           GoRoute(path: '/dashboard/themes', pageBuilder: (context, state) => _fadeThroughPage(state, const ThemesScreen())),
           GoRoute(
             path: '/dashboard/subscribe',

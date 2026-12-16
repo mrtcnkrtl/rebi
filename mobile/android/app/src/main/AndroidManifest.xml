@@ -43,6 +43,9 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="com.rebiovil.rebi" android:host="auth-callback"/>
+                <!-- Mağaza: iyzico ödemesinden sonra tarayıcı uygulamaya döner (com.rebiovil.rebi://shop-return);
+                     sonuç uygulamada sunucudan okunur. -->
+                <data android:scheme="com.rebiovil.rebi" android:host="shop-return"/>
             </intent-filter>
         </activity>
         <!-- Zamanlanmış yerel bildirimleri gösteren ve yeniden başlatmada geri kuran alıcılar. -->

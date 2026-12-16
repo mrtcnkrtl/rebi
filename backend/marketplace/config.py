@@ -29,6 +29,10 @@ def allowed_return_hosts() -> frozenset[str]:
     return frozenset(hosts or DEFAULT_RETURN_HOSTS)
 
 
+MOBILE_RETURN_SCHEME = "com.rebiovil.rebi"
+MOBILE_RETURN_HOST = "shop-return"
+
+
 def is_allowed_return_url(url: object) -> bool:
     """Ödeme sonrası dönüş yalnız https ve izinli alan adına olabilir."""
     from urllib.parse import urlsplit
@@ -43,6 +47,9 @@ def is_allowed_return_url(url: object) -> bool:
     if parts.username or parts.password:
         return False
     host = (parts.hostname or "").lower()
+    # Mobil uygulama: ödeme sonrası tarayıcı uygulamayı açar (Android intent-filter / iOS URL şeması).
+    if parts.scheme == MOBILE_RETURN_SCHEME and host == MOBILE_RETURN_HOST and port is None and parts.path in ("", "/"):
+        return True
     # Yerel geliştirme (yalnız güvensiz yetkilendirme açıkken): http://localhost:5173 gibi dönüşler.
     if mock_payments_allowed() and parts.scheme in ("http", "https") and host in ("localhost", "127.0.0.1"):
         return True

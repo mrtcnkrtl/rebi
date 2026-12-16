@@ -267,6 +267,32 @@ def test_buyer_cannot_claim_plus_for_free_delivery(client):  # noqa: F811
     assert order["delivery_total_minor"] == plain["delivery_total_minor"]
 
 
+@pytest.mark.parametrize(
+    "url,ok",
+    [
+        ("com.rebiovil.rebi://shop-return", True),
+        ("com.rebiovil.rebi://shop-return/", True),
+        ("com.rebiovil.rebi://auth-callback", False),
+        ("com.rebiovil.rebi://shop-return/evil", False),
+        ("com.rebiovil.rebi://x@shop-return", False),
+        ("com.other.app://shop-return", False),
+    ],
+)
+def test_mobile_app_return_url(url, ok, monkeypatch):
+    from marketplace.config import is_allowed_return_url
+
+    monkeypatch.setenv("API_ALLOW_INSECURE_AUTH", "0")
+    monkeypatch.delenv("MARKETPLACE_ALLOW_MOCK_PAYMENTS", raising=False)
+    assert is_allowed_return_url(url) is ok
+
+
+def test_callback_redirects_back_into_mobile_app(client):  # noqa: F811
+    order = _checkout(client, key="idem-iyz-0007", extra={"return_url": "com.rebiovil.rebi://shop-return"})["order"]
+    res = _callback(client, order["provider_payment_id"])
+    assert res.status_code == 303
+    assert res.headers["location"] == f"com.rebiovil.rebi://shop-return?status=paid&order={order['id']}"
+
+
 def test_localhost_return_only_in_development(monkeypatch):
     from marketplace.config import is_allowed_return_url
 
