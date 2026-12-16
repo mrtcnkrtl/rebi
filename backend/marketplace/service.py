@@ -51,6 +51,7 @@ from marketplace.ledger import (
 from marketplace.logistics import get_cargo_provider, get_courier_orchestrator
 from marketplace.logistics.cargo import SUPPORTED_CARRIERS, CargoProviderUnavailable
 from marketplace.models import (
+    DisputeReason,
     AdminCatalogModerationRequest,
     AdminCommissionRuleRequest,
     AdminKycDecisionRequest,
@@ -1426,8 +1427,14 @@ class MarketplaceService:
         order = self.repo.get_order(sub["order_id"])
         if not order or order["user_id"] != req.user_id:
             raise MarketplaceError("Bu sipariş için uyuşmazlık açma yetkiniz yok.", 403, "forbidden")
+        if sub["status"] == SubOrderStatus.DISPUTE_OPENED.value:
+            raise MarketplaceError("Bu paket için açık bir talebin var; sonuçlanınca bildirilecek.", 409, "dispute_already_open")
         if sub["status"] != SubOrderStatus.DELIVERED.value:
             raise MarketplaceError("İade/uyuşmazlık yalnızca teslim edilmiş siparişlerde açılabilir.", 409, "not_delivered")
+        if req.sub_order_item_id and not any(it["id"] == req.sub_order_item_id for it in self.repo.list_sub_order_items(sub["id"])):
+            raise MarketplaceError("Ürün bu pakette yok.", 422, "item_not_in_sub_order")
+        if req.reason != DisputeReason.UNOPENED_WITHDRAWAL and len((req.description or "").strip()) < 10:
+            raise MarketplaceError("Sorunu birkaç cümleyle anlatın.", 422, "description_required")
 
         delivered_at = datetime.fromisoformat(sub["delivered_at"]) if sub.get("delivered_at") else datetime.now(timezone.utc)
         days_since = max(0, (datetime.now(timezone.utc) - delivered_at).days)

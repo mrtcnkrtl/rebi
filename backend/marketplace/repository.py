@@ -103,6 +103,12 @@ class InMemoryMarketplaceRepository:
             out.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
             return out
 
+    def list_disputes_for_sub(self, sub_order_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            out = [copy.deepcopy(d) for d in self.disputes.values() if d.get("sub_order_id") == sub_order_id]
+            out.sort(key=lambda r: str(r.get("created_at") or ""))
+            return out
+
     def list_recent_orders(self, limit: int = 200) -> list[dict[str, Any]]:
         with self._lock:
             out = sorted(self.orders.values(), key=lambda r: str(r.get("created_at") or ""), reverse=True)

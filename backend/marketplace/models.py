@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -246,7 +246,8 @@ class OpenDisputeRequest(BaseModel):
     reason: DisputeReason
     hygiene_seal_intact: bool = False
     description: Optional[str] = Field(default=None, max_length=1000)
-    evidence_photos: list[str] = Field(default_factory=list)
+    # Kanıt bağlantıları (yükleme gelene kadar alıcı fotoğrafı e-postayla da gönderebilir); yalnız https, en çok 5.
+    evidence_photos: list[Annotated[str, Field(max_length=500, pattern=r"^https://")]] = Field(default_factory=list, max_length=5)
 
 
 class MerchantOfferQuickUpdate(BaseModel):

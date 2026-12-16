@@ -220,6 +220,9 @@ class SupabaseMarketplaceRepository:
         filters = [("in", "status", statuses)] if statuses else []
         return [_from_row(r) for r in self._select("return_disputes", filters, "created_at", True)]
 
+    def list_disputes_for_sub(self, sub_order_id: str) -> list[dict[str, Any]]:
+        return [_from_row(r) for r in self._select("return_disputes", [("eq", "sub_order_id", sub_order_id)], "created_at")]
+
     def list_recent_orders(self, limit: int = 200) -> list[dict[str, Any]]:
         """Yönetim görünümü: en yeni siparişler (tüm tabloyu okumadan)."""
         try:

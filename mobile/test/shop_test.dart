@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rebi/core/shop.dart';
 import 'package:rebi/screens/shop/checkout_screen.dart';
+import 'package:rebi/ui/widgets/common.dart';
 
 import 'helpers/app_harness.dart';
 
@@ -245,6 +246,51 @@ void main() {
       expect(find.text('RB-TEST-7'), findsOneWidget);
       expect(find.text(tr('shop.stage_in_transit')), findsWidgets);
       expect(find.text('₺608,90'), findsOneWidget);
+    });
+
+    testWidgets('teslim edilen pakette sorun bildirilir, talep durumu kartta görünür', (tester) async {
+      final backend = shopBackend();
+      backend.shopOrders.add({
+        'id': 'order-9',
+        'order_no': 'RB-TEST-9',
+        'payment_status': 'paid',
+        'grand_total_minor': 60890,
+        'currency': 'TRY',
+        'created_at': '2026-12-10T10:00:00+00:00',
+        'sub_orders': [
+          {
+            'id': 's9',
+            'merchant_name': 'Rebi Resmi Mağazası',
+            'status': 'delivered',
+            'delivered_at': DateTime.now().toUtc().toIso8601String(),
+            'items': [
+              {'id': 'i9', 'quantity': 1, 'line_gross_minor': 54900, 'product_snapshot': {'name_tr': 'Serum'}},
+            ],
+          },
+        ],
+      });
+      await pumpApp(tester, location: '/dashboard/shop/orders', backend: backend);
+      await tapText(tester, tr('shop.orderDetails'));
+      expect(find.textContaining(tr('shop.returnDeadline', {'date': ''}).trim()), findsOneWidget);
+      await tapText(tester, tr('shop.returnOpen'));
+
+      // Cayma: bant onayı olmadan gönderilemez.
+      final send = find.widgetWithText(PrimaryButton, tr('shop.returnSend'));
+      expect(tester.widget<PrimaryButton>(send).onPressed, isNull);
+
+      await tapText(tester, tr('shop.reason_damaged_in_transit'));
+      await tester.enterText(find.byType(TextField).last, 'Kutu ezik geldi, şişe çatlak.');
+      await settle(tester);
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await settle(tester);
+
+      final body = backend.bodyOf('/marketplace/sub-orders/s9/disputes');
+      expect(body['reason'], 'damaged_in_transit');
+      expect(body['hygiene_seal_intact'], isFalse);
+      expect(body['description'], 'Kutu ezik geldi, şişe çatlak.');
+      expect(find.text('${tr('shop.reason_damaged_in_transit')} · ${tr('shop.returnStatus_merchant_review')}'), findsOneWidget);
+      expect(find.text(tr('shop.returnOpen')), findsNothing, reason: 'açık talep varken ikinci talep düğmesi çıkmaz');
     });
 
     testWidgets('Rafım: pazaryeri açıkken mağaza uygulamada açılır', (tester) async {

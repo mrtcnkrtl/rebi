@@ -184,3 +184,68 @@ def test_seller_address_does_not_repeat_district_and_city():
         "Hacıhalil Mah. No: 1 Gebze / Kocaeli"
     )
     assert _full_address({"address_text": "Moda Cad. No: 3", "district": "Kadıköy", "city": "İstanbul"}) == "Moda Cad. No: 3 Kadıköy / İstanbul"
+
+
+def _delivered_sub(client, key):  # noqa: F811
+    """Ödenmiş, satıcının elle kargoladığı ve teslim edildi işaretlediği paket."""
+    paid = _paid_order(client, key)
+    sub = next(s for s in _merchant_subs(client).json()["sub_orders"] if s["order_id"] == paid["id"])
+    base = f"/merchant/{REBI_1P_MERCHANT_ID}/sub-orders/{sub['id']}"
+    h = _auth_header(OPS)
+    client.post(f"{base}/decision", json={"accept": True}, headers=h)
+    client.post(f"{base}/dispatch", json={"carrier_code": "aras", "tracking_number": "AR1234567"}, headers=h)
+    assert client.post(f"{base}/shipment-status", json={"status": "delivered"}, headers=h).status_code == 200
+    return paid, sub
+
+
+def test_buyer_opens_withdrawal_and_sees_its_status(client):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+
+    paid, sub = _delivered_sub(client, "idem-panel-return")
+    url = f"/marketplace/sub-orders/{sub['id']}/disputes"
+    h = _auth_header(buyer)
+
+    opened_seal = client.post(url, json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": False}, headers=h)
+    assert opened_seal.status_code == 422 and opened_seal.json()["detail"]["code"] == "hygiene_seal_broken_15c"
+    vague = client.post(url, json={"user_id": buyer, "reason": "damaged_in_transit", "description": "kötü"}, headers=h)
+    assert vague.status_code == 422 and vague.json()["detail"]["code"] == "description_required"
+    foreign_item = client.post(
+        url, json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": True, "sub_order_item_id": "x"}, headers=h
+    )
+    assert foreign_item.status_code == 422
+    not_mine = client.post(url, json={"user_id": "someone", "reason": "unopened_withdrawal", "hygiene_seal_intact": True},
+                           headers=_auth_header("someone"))
+    assert not_mine.status_code == 403
+    bad_link = client.post(url, json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": True,
+                                      "evidence_photos": ["javascript:alert(1)"]}, headers=h)
+    assert bad_link.status_code == 422
+
+    ok = client.post(url, json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": True}, headers=h)
+    assert ok.status_code == 200, ok.text
+    again = client.post(url, json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": True}, headers=h)
+    assert again.status_code == 409 and again.json()["detail"]["code"] == "dispute_already_open"
+
+    detail = client.get(f"/marketplace/orders/{paid['id']}", params={"user_id": buyer}, headers=h).json()["order"]
+    mine = next(s for s in detail["sub_orders"] if s["id"] == sub["id"])
+    assert mine["status"] == "dispute_opened"
+    assert [d["status"] for d in mine["disputes"]] == ["merchant_review"]
+    assert "policy_code" not in mine["disputes"][0] and "auto_frozen_offer" not in mine["disputes"][0]
+
+    # Yönetim iadeyi onaylar: alıcı sonucu görür.
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    did = mine["disputes"][0]["id"]
+    assert client.post(f"/admin/marketplace/disputes/{did}/resolve", json={"approve_refund": True, "resolution_note": "Ürün geri ulaştı."},
+                       headers=admin).status_code == 200
+    after = client.get(f"/marketplace/orders/{paid['id']}", params={"user_id": buyer}, headers=h).json()["order"]
+    d = next(s for s in after["sub_orders"] if s["id"] == sub["id"])["disputes"][0]
+    assert d["status"] == "approved_refund" and d["resolution_note"] == "Ürün geri ulaştı."
+
+
+def test_dispute_only_after_delivery(client):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+
+    paid = _paid_order(client, "idem-panel-early")
+    sub = next(s for s in _merchant_subs(client).json()["sub_orders"] if s["order_id"] == paid["id"])
+    res = client.post(f"/marketplace/sub-orders/{sub['id']}/disputes",
+                      json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": True}, headers=_auth_header(buyer))
+    assert res.status_code == 409 and res.json()["detail"]["code"] == "not_delivered"

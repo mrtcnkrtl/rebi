@@ -276,6 +276,34 @@ class ShopApi {
     if (!res.ok) throw _fail(res);
     return Map<String, dynamic>.from(res.data['order'] as Map);
   }
+
+  /// Teslim edilmiş paket için cayma / sorun talebi.
+  Future<void> openReturn(String userId, String subOrderId,
+      {required String reason, bool hygieneSealIntact = false, String description = '', String? itemId}) async {
+    final res = await apiPost('/marketplace/sub-orders/${Uri.encodeComponent(subOrderId)}/disputes', {
+      'user_id': userId,
+      'reason': reason,
+      'hygiene_seal_intact': hygieneSealIntact,
+      'description': description.isEmpty ? null : description,
+      'sub_order_item_id': itemId,
+    });
+    if (!res.ok) throw _fail(res);
+  }
+}
+
+const returnReasons = [
+  'unopened_withdrawal',
+  'damaged_in_transit',
+  'wrong_item',
+  'missing_item',
+  'expired_product',
+  'counterfeit_suspect',
+];
+
+/// Cayma süresinin son günü (teslimden 14 gün); teslim tarihi yoksa null.
+DateTime? withdrawalDeadline(Object? deliveredAt) {
+  final d = DateTime.tryParse('${deliveredAt ?? ''}');
+  return d?.add(const Duration(days: 14));
 }
 
 /// Sepet: yalnız slug + adet (web ile aynı anahtar ve biçim). Fiyat ödeme anında sunucudan gelir.

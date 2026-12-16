@@ -39,6 +39,7 @@ test_manual_cargo_flow_reaches_buyer = panel.test_manual_cargo_flow_reaches_buye
 test_admin_overview_shows_attention_orders_and_review_clears_them = (
     panel.test_admin_overview_shows_attention_orders_and_review_clears_them
 )
+test_buyer_opens_withdrawal_and_sees_its_status = panel.test_buyer_opens_withdrawal_and_sees_its_status
 
 
 @pytest.fixture()

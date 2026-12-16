@@ -14,6 +14,7 @@ import '../../state/theme_controller.dart';
 import '../../ui/brand/palette.dart';
 import '../../ui/shell/page_stage.dart';
 import '../../ui/tw.dart';
+import '../../ui/widgets/app_sheet.dart';
 import '../../ui/widgets/common.dart';
 import '../../ui/widgets/skeleton.dart';
 
@@ -40,10 +41,13 @@ class _StageBadge extends StatelessWidget {
 
 /// Sipariş kartı: numara, tarih, tutar, aşama çubuğu ve açılır ayrıntı (satıcı, kalemler, kargo takip).
 class OrderCard extends StatelessWidget {
-  const OrderCard({super.key, required this.order, this.initiallyExpanded = false});
+  const OrderCard({super.key, required this.order, this.initiallyExpanded = false, this.onChanged});
 
   final Map<String, dynamic> order;
   final bool initiallyExpanded;
+
+  /// İade talebi gönderilince listeyi yeniler.
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -129,10 +133,12 @@ class OrderCard extends StatelessWidget {
                     if (sub['cargo'] is Map && '${(sub['cargo'] as Map)['tracking_number'] ?? ''}'.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       SelectableText(
-                        '${i18n.t('shop.tracking')}: ${(sub['cargo'] as Map)['carrier_code'] ?? ''} ${(sub['cargo'] as Map)['tracking_number']}',
+                        '${i18n.t('shop.tracking')}: ${_carrierName(i18n, '${(sub['cargo'] as Map)['carrier_code'] ?? ''}')} ${(sub['cargo'] as Map)['tracking_number']}',
                         style: tx(12, w: 6, c: Tw.gray900),
                       ),
                     ],
+                    if ({'delivered', 'completed'}.contains('${sub['status']}') || (sub['disputes'] as List? ?? const []).isNotEmpty)
+                      _ReturnSection(sub: sub, currency: '${order['currency'] ?? 'TRY'}', onChanged: onChanged),
                   ]),
                 ),
               ],
@@ -169,6 +175,197 @@ String _acceptedAt(Object? iso, String lang) {
   final d = DateTime.tryParse('${iso ?? ''}');
   if (d == null) return '';
   return DateFormat('d MMMM y HH:mm', lang.startsWith('en') ? 'en_GB' : 'tr_TR').format(d.toLocal());
+}
+
+/// Kargo firması adı (çeviride yoksa kod).
+String _carrierName(I18n i18n, String code) => i18n.t('panel.carrier_$code', const {}, code);
+
+/// Paketin iade talepleri ve (teslim edilmişse) yeni talep düğmesi.
+class _ReturnSection extends StatelessWidget {
+  const _ReturnSection({required this.sub, required this.currency, this.onChanged});
+
+  final Map<String, dynamic> sub;
+  final String currency;
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final i18n = context.i18n;
+    final lang = i18n.lang;
+    final disputes = (sub['disputes'] as List? ?? const []).whereType<Map>().toList();
+    final deadline = withdrawalDeadline(sub['delivered_at']);
+    final open = deadline == null || deadline.isAfter(DateTime.now());
+    final status = '${sub['status']}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final d in disputes)
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('${i18n.t('shop.reason_${d['reason']}')} · ${i18n.t('shop.returnStatus_${d['status']}')}', style: tx(12, w: 7, c: Tw.gray900)),
+              if (d['status'] == 'approved_refund' && (d['refunded_minor'] is num) && (d['refunded_minor'] as num) > 0)
+                Text(i18n.t('shop.returnRefunded', {'amount': formatMoney((d['refunded_minor'] as num).toInt(), currency: currency, lang: lang)}),
+                    style: tx(11.5, c: Tw.gray600)),
+              if ((d['status'] == 'approved_refund' || d['status'] == 'rejected') && '${d['resolution_note'] ?? ''}'.isNotEmpty)
+                Text('“${d['resolution_note']}”', style: tx(11.5, c: Tw.gray600)),
+              if ({'opened', 'merchant_review', 'admin_arbitration'}.contains(d['status']))
+                Text(i18n.t('shop.returnNext'), style: tx(11.5, c: Tw.gray600, h: relaxed)),
+            ]),
+          ),
+        if (status == 'delivered') ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextLink(i18n.t('shop.returnOpen'), underline: true, style: tx(13, w: 6, c: Tw.teal700), onTap: () => _openForm(context)),
+          ),
+          if (deadline != null)
+            Text(
+              open
+                  ? i18n.t('shop.returnDeadline', {'date': DateFormat.MMMMd(lang.startsWith('en') ? 'en_GB' : 'tr_TR').format(deadline.toLocal())})
+                  : i18n.t('shop.returnDeadlinePassed'),
+              style: tx(11.5, c: Tw.gray500, h: relaxed),
+            ),
+        ],
+        if (status == 'completed') Text(i18n.t('shop.returnByEmail'), style: tx(11.5, c: Tw.gray500, h: relaxed)),
+      ]),
+    );
+  }
+
+  void _openForm(BuildContext context) {
+    final i18n = I18n.instance;
+    AppSheet.show<bool>(
+      context,
+      title: i18n.t('shop.returnTitle'),
+      // Seçim satırlarının dokunma efekti sayfanın renkli zemininde görünsün.
+      body: (ctx) => Material(type: MaterialType.transparency, child: ReturnRequestForm(sub: sub)),
+    ).then((sent) {
+      if (sent == true) onChanged?.call();
+    });
+  }
+}
+
+/// İade/sorun formu (alt sayfada). Gönderilince `true` ile kapanır.
+class ReturnRequestForm extends StatefulWidget {
+  const ReturnRequestForm({super.key, required this.sub});
+
+  final Map<String, dynamic> sub;
+
+  @override
+  State<ReturnRequestForm> createState() => _ReturnRequestFormState();
+}
+
+class _ReturnRequestFormState extends State<ReturnRequestForm> {
+  String _reason = 'unopened_withdrawal';
+  bool _seal = false;
+  String? _itemId;
+  final _desc = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _desc.dispose();
+    super.dispose();
+  }
+
+  bool get _withdrawal => _reason == 'unopened_withdrawal';
+
+  bool get _windowOpen {
+    final d = withdrawalDeadline(widget.sub['delivered_at']);
+    return d == null || d.isAfter(DateTime.now());
+  }
+
+  bool get _canSend => _withdrawal ? (_seal && _windowOpen) : _desc.text.trim().length >= 10;
+
+  Future<void> _send() async {
+    final uid = context.read<AuthController>().user?.id;
+    if (uid == null || !_canSend) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await const ShopApi().openReturn(uid, '${widget.sub['id']}',
+          reason: _reason, hygieneSealIntact: _withdrawal && _seal, description: _desc.text.trim(), itemId: _itemId);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ShopException catch (e) {
+      if (mounted) setState(() => _error = e.message.isEmpty ? I18n.instance.t('shop.returnFailed') : e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = I18n.instance.t('shop.returnFailed'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final i18n = context.i18n;
+    final items = (widget.sub['items'] as List? ?? const []).whereType<Map>().toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      RadioGroup<String>(
+        groupValue: _reason,
+        onChanged: (v) => setState(() => _reason = v ?? _reason),
+        child: Column(children: [
+          for (final r in returnReasons)
+            RadioListTile<String>(
+              value: r,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              activeColor: Tw.teal700,
+              title: Text(i18n.t('shop.reason_$r'), style: tx(13.5, c: Tw.gray900)),
+              subtitle: r == 'unopened_withdrawal' ? Text(i18n.t('shop.reasonWithdrawalHint'), style: tx(11.5, c: Tw.gray500)) : null,
+            ),
+        ]),
+      ),
+      if (items.length > 1) ...[
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String?>(
+          initialValue: _itemId,
+          decoration: InputDecoration(labelText: i18n.t('shop.returnItem')),
+          items: [
+            DropdownMenuItem<String?>(value: null, child: Text(i18n.t('shop.returnAllItems'))),
+            for (final it in items)
+              DropdownMenuItem<String?>(
+                value: '${it['id']}',
+                child: Text('${it['quantity']}× ${(it['product_snapshot'] as Map?)?['name_tr'] ?? ''}', overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (v) => setState(() => _itemId = v),
+        ),
+      ],
+      const SizedBox(height: 8),
+      if (_withdrawal) ...[
+        CheckboxListTile(
+          value: _seal,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: Tw.teal700,
+          title: Text(i18n.t('shop.sealIntactConfirm'), style: tx(13.5, c: Tw.gray900)),
+          onChanged: (v) => setState(() => _seal = v ?? false),
+        ),
+        if (!_windowOpen) Text(i18n.t('shop.returnDeadlinePassed'), style: tx(12, c: Tw.red700, h: relaxed)),
+        Text(i18n.t('shop.returnShippingNote'), style: tx(12, c: Tw.gray500, h: relaxed)),
+      ] else ...[
+        TextField(
+          controller: _desc,
+          minLines: 3,
+          maxLines: 5,
+          maxLength: 1000,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: i18n.t('shop.returnDescribe'), alignLabelWithHint: true),
+        ),
+        Text(i18n.t('shop.returnPhotoNote'), style: tx(12, c: Tw.gray500, h: relaxed)),
+      ],
+      if (_error != null) ...[
+        const SizedBox(height: 10),
+        NoticeBox(text: _error!, bg: Tw.red50, border: Tw.red200, fg: Tw.red700, icon: LucideIcons.circleAlert),
+      ],
+      const SizedBox(height: 14),
+      PrimaryButton(onPressed: _canSend && !_busy ? _send : null, loading: _busy, label: i18n.t('shop.returnSend')),
+    ]);
+  }
 }
 
 /// Ödeme dönüşü: durum sunucudan okunur; banka onayı yoldaysa birkaç kez yeniden sorulur.
@@ -356,7 +553,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ]),
           ),
         if (orders != null)
-          for (final o in orders) ...[OrderCard(order: o), const SizedBox(height: 10)],
+          for (final o in orders) ...[OrderCard(order: o, onChanged: _load), const SizedBox(height: 10)],
         const SizedBox(height: 8),
         Text(i18n.t('mobileShop.helpNote'), style: tx(12.5, c: Tw.gray500, h: relaxed)),
       ],

@@ -412,6 +412,21 @@ class FakeBackend {
       if (hit.isEmpty) return http.Response('{"detail":"Sipariş bulunamadı."}', 404);
       return ok({'order': hit.first});
     }
+    if (req.method == 'POST' && path.startsWith('/marketplace/sub-orders/') && path.endsWith('/disputes')) {
+      final subId = Uri.decodeComponent(path.split('/')[3]);
+      final body = jsonDecode(req.body) as Map;
+      for (final o in shopOrders) {
+        for (final s in (o['sub_orders'] as List).cast<Map>()) {
+          if (s['id'] != subId) continue;
+          s['status'] = 'dispute_opened';
+          s['disputes'] = [
+            {'id': 'd-$subId', 'reason': body['reason'], 'status': 'merchant_review'},
+          ];
+          return ok({'id': 'd-$subId', 'status': 'merchant_review'});
+        }
+      }
+      return http.Response('{"detail":"Alt sipariş bulunamadı."}', 404);
+    }
     return null;
   }
 

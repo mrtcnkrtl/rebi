@@ -195,6 +195,14 @@ def _buyer_sub_order(sub) -> dict:
     return out
 
 
+def _buyer_dispute(d: dict) -> dict:
+    """Alıcının kendi talebi: durum ve sonuç; iç alanlar (politika kodu, teklif dondurma) gösterilmez."""
+    return {
+        k: d.get(k)
+        for k in ("id", "sub_order_item_id", "reason", "status", "hygiene_seal_intact", "created_at", "resolution_note", "refunded_minor")
+    }
+
+
 def _buyer_order(order: dict) -> dict:
     out = {k: v for k, v in order.items() if k not in _INTERNAL_ORDER_FIELDS}
     snap = order.get("sales_contract_snapshot") or {}
@@ -337,6 +345,7 @@ def marketplace_list_orders(request: Request, user_id: str = Query(..., min_leng
         for sub in subs:
             sub["items"] = repo.list_sub_order_items(sub["id"])
             sub["cargo"] = repo.get_cargo_shipment(sub["id"])
+        sub["disputes"] = [_buyer_dispute(d) for d in repo.list_disputes_for_sub(sub["id"])]
         out.append(_buyer_order({**o, "sub_orders": subs}))
     out.sort(key=lambda o: str(o.get("created_at") or ""), reverse=True)
     return {"orders": out}
@@ -809,6 +818,7 @@ def marketplace_order_detail(request: Request, order_id: str, user_id: str = Que
     for sub in subs:
         sub["items"] = repo.list_sub_order_items(sub["id"])
         sub["cargo"] = repo.get_cargo_shipment(sub["id"])
+        sub["disputes"] = [_buyer_dispute(d) for d in repo.list_disputes_for_sub(sub["id"])]
     return {"order": _buyer_order({**order, "sub_orders": subs})}
 
 

@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Loader2, Package, XCircl
 import LegalLinks from "../components/LegalLinks";
 import { useAuth } from "../context/AuthContext";
 import { clearCart } from "../lib/storeCart";
-import { fetchMyOrder, fetchMyOrders, forgetCheckoutKey, formatMoney, orderStage, sellerIdentityLine } from "../lib/shopApi";
+import { fetchMyOrder, fetchMyOrders, forgetCheckoutKey, formatMoney, openReturnRequest, orderStage, RETURN_REASONS, sellerIdentityLine, withdrawalDeadline } from "../lib/shopApi";
 
 const STAGE_STEPS = ["paid", "preparing", "in_transit", "delivered"];
 
@@ -56,7 +56,154 @@ function fmtAccepted(iso, lang) {
   }
 }
 
-export function OrderCard({ order, lang, t, open = false }) {
+function shortDate(d, lang) {
+  return d.toLocaleDateString(String(lang).startsWith("en") ? "en-GB" : "tr-TR", { day: "numeric", month: "long" });
+}
+
+/** Paketin iade talepleri ve (teslim edilmişse) yeni talep formu. */
+function ReturnSection({ sub, currency, lang, t, onChanged }) {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("unopened_withdrawal");
+  const [sealIntact, setSealIntact] = useState(false);
+  const [description, setDescription] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const disputes = sub.disputes || [];
+  const deadline = withdrawalDeadline(sub.delivered_at);
+  const withdrawalOpen = deadline ? deadline.getTime() > Date.now() : true;
+  const isWithdrawal = reason === "unopened_withdrawal";
+  const canSend = isWithdrawal ? sealIntact && withdrawalOpen : description.trim().length >= 10;
+  const items = sub.items || [];
+
+  const send = async (e) => {
+    e.preventDefault();
+    if (!user || !canSend) return;
+    setBusy(true);
+    setError("");
+    try {
+      await openReturnRequest(user.id, sub.id, {
+        reason,
+        hygieneSealIntact: isWithdrawal ? sealIntact : false,
+        description: description.trim(),
+        itemId,
+      });
+      setOpen(false);
+      onChanged?.();
+    } catch (err) {
+      setError(err?.message || t("shop.returnFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 border-t border-dashed border-rule pt-3">
+      {disputes.map((d) => (
+        <div key={d.id} className="mb-2 rounded-lg bg-white px-3 py-2 text-xs" role="status">
+          <p className="font-semibold text-ink">
+            {t(`shop.reason_${d.reason}`)} · {t(`shop.returnStatus_${d.status}`)}
+          </p>
+          {d.status === "approved_refund" && d.refunded_minor ? (
+            <p className="text-ink-soft">{t("shop.returnRefunded", { amount: formatMoney(d.refunded_minor, currency, lang) })}</p>
+          ) : null}
+          {d.resolution_note && (d.status === "approved_refund" || d.status === "rejected") ? (
+            <p className="text-ink-soft">“{d.resolution_note}”</p>
+          ) : null}
+          {d.status === "merchant_review" || d.status === "admin_arbitration" || d.status === "opened" ? (
+            <p className="text-ink-soft">{t("shop.returnNext")}</p>
+          ) : null}
+        </div>
+      ))}
+
+      {sub.status === "delivered" && !open ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-teal-800 underline underline-offset-2">
+            {t("shop.returnOpen")}
+          </button>
+          {deadline ? (
+            <span className="text-xs text-ink-soft">
+              {withdrawalOpen ? t("shop.returnDeadline", { date: shortDate(deadline, lang) }) : t("shop.returnDeadlinePassed")}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {sub.status === "completed" ? <p className="text-xs text-ink-soft">{t("shop.returnByEmail")}</p> : null}
+
+      {sub.status === "delivered" && open ? (
+        <form onSubmit={send} className="space-y-3 text-sm" aria-label={t("shop.returnTitle")}>
+          <p className="font-semibold text-ink">{t("shop.returnTitle")}</p>
+          <fieldset className="space-y-1.5">
+            <legend className="sr-only">{t("shop.returnReason")}</legend>
+            {RETURN_REASONS.map((r) => (
+              <label key={r} className="flex items-start gap-2">
+                <input type="radio" name={`reason-${sub.id}`} value={r} checked={reason === r} onChange={() => setReason(r)} className="mt-1 accent-teal-700" />
+                <span>
+                  {t(`shop.reason_${r}`)}
+                  {r === "unopened_withdrawal" ? <span className="block text-xs text-ink-soft">{t("shop.reasonWithdrawalHint")}</span> : null}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {items.length > 1 ? (
+            <label className="block">
+              <span className="text-xs font-semibold">{t("shop.returnItem")}</span>
+              <select value={itemId} onChange={(e) => setItemId(e.target.value)} className="mt-1 block w-full rounded-lg border border-rule bg-white px-2 py-2">
+                <option value="">{t("shop.returnAllItems")}</option>
+                {items.map((it) => (
+                  <option key={it.id} value={it.id}>
+                    {it.quantity}× {it.product_snapshot?.name_tr || ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {isWithdrawal ? (
+            <>
+              <label className="flex items-start gap-2">
+                <input type="checkbox" checked={sealIntact} onChange={(e) => setSealIntact(e.target.checked)} className="mt-0.5 h-4 w-4 accent-teal-700" />
+                <span>{t("shop.sealIntactConfirm")}</span>
+              </label>
+              {!withdrawalOpen ? <p className="text-xs text-red-700">{t("shop.returnDeadlinePassed")}</p> : null}
+              <p className="text-xs text-ink-soft">{t("shop.returnShippingNote")}</p>
+            </>
+          ) : (
+            <>
+              <label className="block">
+                <span className="text-xs font-semibold">{t("shop.returnDescribe")}</span>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  className="mt-1 block w-full rounded-lg border border-rule bg-white px-2 py-2"
+                />
+              </label>
+              <p className="text-xs text-ink-soft">{t("shop.returnPhotoNote")}</p>
+            </>
+          )}
+          {error ? (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex gap-2">
+            <button type="submit" disabled={!canSend || busy} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-sm font-bold text-paper disabled:opacity-50">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {t("shop.returnSend")}
+            </button>
+            <button type="button" onClick={() => setOpen(false)} className="min-h-[40px] rounded-xl border border-rule bg-white px-3.5 text-sm font-bold">
+              {t("shop.returnCancel")}
+            </button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+export function OrderCard({ order, lang, t, open = false, onChanged }) {
   const stage = orderStage(order);
   const date = order.created_at ? new Date(order.created_at) : null;
   return (
@@ -97,8 +244,11 @@ export function OrderCard({ order, lang, t, open = false }) {
               </ul>
               {sub.cargo?.tracking_number ? (
                 <p className="mt-2 text-xs text-ink-soft">
-                  {t("shop.tracking")}: <span className="font-semibold text-ink">{sub.cargo.carrier_code} {sub.cargo.tracking_number}</span>
+                  {t("shop.tracking")}: <span className="font-semibold text-ink">{t(`panel.carrier_${sub.cargo.carrier_code}`, { defaultValue: sub.cargo.carrier_code })} {sub.cargo.tracking_number}</span>
                 </p>
+              ) : null}
+              {sub.status === "delivered" || sub.status === "completed" || (sub.disputes || []).length ? (
+                <ReturnSection sub={sub} currency={order.currency} lang={lang} t={t} onChanged={onChanged} />
               ) : null}
             </div>
           ))}
@@ -238,6 +388,7 @@ export default function MyOrders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -248,7 +399,7 @@ export default function MyOrders() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, version]);
 
   return (
     <Shell title={t("shop.myOrders")} t={t}>
@@ -271,7 +422,7 @@ export default function MyOrders() {
       ) : (
         <div className="mt-6 space-y-4">
           {orders.map((o) => (
-            <OrderCard key={o.id} order={o} lang={lang} t={t} />
+            <OrderCard key={o.id} order={o} lang={lang} t={t} onChanged={() => setVersion((v) => v + 1)} />
           ))}
         </div>
       )}

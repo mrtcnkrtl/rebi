@@ -61,6 +61,38 @@ export async function fetchMyOrder(userId, orderId) {
   return readJson(res, "order_failed");
 }
 
+/** Teslim edilmiş paket için cayma / sorun talebi. */
+export async function openReturnRequest(userId, subOrderId, { reason, hygieneSealIntact, description, itemId }) {
+  const res = await fetch(`${API_URL}/marketplace/sub-orders/${encodeURIComponent(subOrderId)}/disputes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await apiAuthHeaders()) },
+    body: JSON.stringify({
+      user_id: userId,
+      reason,
+      hygiene_seal_intact: Boolean(hygieneSealIntact),
+      description: description || null,
+      sub_order_item_id: itemId || null,
+    }),
+  });
+  return readJson(res, "return_failed");
+}
+
+export const RETURN_REASONS = [
+  "unopened_withdrawal",
+  "damaged_in_transit",
+  "wrong_item",
+  "missing_item",
+  "expired_product",
+  "counterfeit_suspect",
+];
+
+/** Cayma süresinin son günü (teslimden 14 gün); teslim tarihi yoksa null. */
+export function withdrawalDeadline(deliveredAt) {
+  const d = deliveredAt ? new Date(deliveredAt) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  return new Date(d.getTime() + 14 * 24 * 3600 * 1000);
+}
+
 /**
  * Aynı sepet için aynı anahtar: çift tıklama ya da geri dönüp yeniden denemek ikinci sipariş açmaz.
  * Sepet değişince yeni anahtar üretilir.
