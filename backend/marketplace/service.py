@@ -50,6 +50,7 @@ from marketplace.ledger import (
 )
 from marketplace.logistics import get_cargo_provider, get_courier_orchestrator
 from marketplace.logistics.cargo import SUPPORTED_CARRIERS, CargoProviderUnavailable
+from marketplace.logistics.courier import courier_available
 from marketplace.models import (
     DisputeReason,
     AdminCatalogModerationRequest,
@@ -557,7 +558,12 @@ class MarketplaceService:
 
     # ── 4. Sepet Bölme, Atomik Checkout ve Ödeme Webhook ─────────────────────
 
+    def _require_courier_available(self, lines: list[Any]) -> None:
+        if any(getattr(line, "fulfillment_type", None) == FulfillmentType.COURIER for line in lines) and not courier_available():
+            raise MarketplaceError("Hızlı kurye teslimatı şu an kullanılamıyor; kargo seçin.", 409, "courier_unavailable")
+
     def quote_cart(self, req: MarketplaceQuoteRequest) -> dict[str, Any]:
+        self._require_courier_available(req.items)
         merchants, branches, products, _ = self._maps()
         offers = {o["id"]: o for o in self.repo.list_offers()}
         result = quote_split_cart(
@@ -705,6 +711,7 @@ class MarketplaceService:
             )
         if not is_allowed_return_url(req.return_url):
             raise MarketplaceError("Geçersiz dönüş adresi.", 400, "invalid_return_url")
+        self._require_courier_available(req.items)
 
         # Idempotency kontrolü: aynı anahtarla ikinci kez sipariş açılmaz.
         existing = self.repo.get_order_by_idempotency(req.idempotency_key)

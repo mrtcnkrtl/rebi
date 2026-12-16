@@ -28,7 +28,12 @@ async function call(path, { method = "GET", body, userId } = {}) {
 }
 
 export const panelApi = {
-  me: (userId) => call("/merchant/me", { userId }),
+  // Pazaryeri kapalıyken uç yoktur (404): panel "yetkin yok" der, hata göstermez.
+  me: (userId) =>
+    call("/merchant/me", { userId }).catch((err) => {
+      if (err.status === 404) return { merchants: [], is_admin: false };
+      throw err;
+    }),
   subOrders: (merchantId) => call(`/merchant/${merchantId}/sub-orders`),
   decide: (merchantId, subId, accept, reason) =>
     call(`/merchant/${merchantId}/sub-orders/${subId}/decision`, { method: "POST", body: { accept, reason: reason || null } }),

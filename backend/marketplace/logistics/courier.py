@@ -262,6 +262,14 @@ class CourierOrchestrator:
         raise RuntimeError(f"Hiçbir kurye sağlayıcısı atama yapamadı: {last_err}")
 
 
+def courier_available() -> bool:
+    """Kurye teslimatı satılabilir mi? Sahte kurye (uydurma sürücü/takip) yalnız geliştirmede."""
+    from marketplace.config import mock_payments_allowed
+
+    mode = (os.getenv("MARKETPLACE_COURIER_PROVIDER") or "mock").strip().lower()
+    return mode == "live" or mock_payments_allowed()
+
+
 def get_courier_orchestrator() -> CourierOrchestrator:
     mode = (os.getenv("MARKETPLACE_COURIER_PROVIDER") or "mock").strip().lower()
     own = OwnCourierProvider()

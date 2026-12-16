@@ -249,3 +249,15 @@ def test_dispute_only_after_delivery(client):  # noqa: F811
     res = client.post(f"/marketplace/sub-orders/{sub['id']}/disputes",
                       json={"user_id": buyer, "reason": "unopened_withdrawal", "hygiene_seal_intact": True}, headers=_auth_header(buyer))
     assert res.status_code == 409 and res.json()["detail"]["code"] == "not_delivered"
+
+
+def test_courier_is_refused_in_production_without_live_provider(client, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("API_ALLOW_INSECURE_AUTH", "0")
+    monkeypatch.delenv("MARKETPLACE_ALLOW_MOCK_PAYMENTS", raising=False)
+    monkeypatch.setenv("MARKETPLACE_COURIER_PROVIDER", "mock")
+    prods = client.get("/marketplace/products").json()["products"]
+    offer_id = next(p for p in prods if p.get("buybox_winner"))["buybox_winner"]["offer_id"]
+    res = client.post("/marketplace/quote", json={"items": [{"offer_id": offer_id, "quantity": 1, "fulfillment_type": "courier"}]})
+    assert res.status_code == 409 and res.json()["detail"]["code"] == "courier_unavailable"
+    cargo = client.post("/marketplace/quote", json={"items": [{"offer_id": offer_id, "quantity": 1, "fulfillment_type": "cargo"}]})
+    assert cargo.status_code == 200
