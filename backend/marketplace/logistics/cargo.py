@@ -129,8 +129,17 @@ class GeliverCargoProvider:
         )
 
 
+class CargoProviderUnavailable(RuntimeError):
+    """Etiket kesecek kargo entegrasyonu yok: satıcı takip numarasını elle girmeli."""
+
+
 def get_cargo_provider(name: Optional[str] = None) -> CargoProvider:
-    chosen = (name or os.getenv("MARKETPLACE_CARGO_PROVIDER") or "mock").strip().lower()
+    chosen = (name or os.getenv("MARKETPLACE_CARGO_PROVIDER") or "").strip().lower()
     if chosen == "geliver":
         return GeliverCargoProvider()
-    return MockCargoProvider()
+    from marketplace.config import mock_payments_allowed
+
+    # Sahte kargo uydurma takip numarası üretir; yalnız geliştirmede.
+    if chosen in ("", "mock") and mock_payments_allowed():
+        return MockCargoProvider()
+    raise CargoProviderUnavailable("Kargo entegrasyonu yapılandırılmamış.")

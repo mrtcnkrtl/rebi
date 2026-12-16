@@ -49,6 +49,7 @@ from marketplace.ledger import (
     summarize_platform_withholding_report,
 )
 from marketplace.logistics import get_cargo_provider, get_courier_orchestrator
+from marketplace.logistics.cargo import SUPPORTED_CARRIERS, CargoProviderUnavailable
 from marketplace.models import (
     AdminCatalogModerationRequest,
     AdminCommissionRuleRequest,
@@ -1077,8 +1078,35 @@ class MarketplaceService:
         if not order:
             raise MarketplaceError("Üst sipariş bulunamadı.", 404, "order_not_found")
 
+        if sub["fulfillment_type"] == FulfillmentType.CARGO.value and req.tracking_number:
+            # Elle kargo: satıcı paketi kendi anlaşmasıyla verdi; paket yolda sayılır.
+            carrier = (req.carrier_code or "").strip().lower()
+            if carrier not in SUPPORTED_CARRIERS:
+                raise MarketplaceError("Kargo firmasını seçin.", 422, "carrier_required")
+            sub["status"] = assert_transition(sub["status"], SubOrderStatus.IN_TRANSIT).value
+            shipment = self.repo.save_cargo_shipment(
+                {
+                    "id": str(uuid.uuid4()),
+                    "sub_order_id": sub["id"],
+                    "provider": "manual",
+                    "carrier_code": carrier,
+                    "tracking_number": req.tracking_number.strip().upper(),
+                    "desi": 1.0,
+                    "actual_cost_minor": 0,
+                    "status": "in_transit",
+                    "events": [{"status": "in_transit", "at": sub["ready_at"]}],
+                }
+            )
+            self.repo.save_sub_order(sub)
+            return {"sub_order": sub, "cargo_shipment": shipment}
+
         if sub["fulfillment_type"] == FulfillmentType.CARGO.value:
-            cargo = get_cargo_provider()
+            try:
+                cargo = get_cargo_provider()
+            except CargoProviderUnavailable:
+                raise MarketplaceError(
+                    "Kargo entegrasyonu yok; kargo firmasını ve takip numarasını girin.", 409, "tracking_number_required"
+                ) from None
             items = self.repo.list_sub_order_items(sub["id"])
             total_weight = sum(int((it["product_snapshot"].get("weight_grams") or 150)) * int(it["quantity"]) for it in items)
             label = cargo.create_label(
@@ -1210,6 +1238,59 @@ class MarketplaceService:
         sub["escrow_release_at"] = compute_escrow_release_at(fulfillment_type=FulfillmentType.COURIER)
         self.repo.save_sub_order(sub)
         return {"sub_order": sub, "delivery_status": "delivered"}
+
+    def merchant_update_shipment(self, merchant_id: str, sub_order_id: str, status: str) -> dict[str, Any]:
+        """Elle girilen kargoda (entegrasyon bildirimi yok) satıcı teslimi işaretler."""
+        sub = self.repo.get_sub_order(sub_order_id)
+        if not sub or sub["merchant_id"] != merchant_id:
+            raise MarketplaceError("Alt sipariş bulunamadı.", 404, "sub_order_not_found")
+        shipment = self.repo.get_cargo_shipment(sub_order_id)
+        if not shipment or shipment.get("provider") != "manual":
+            raise MarketplaceError("Bu gönderinin durumu kargo firmasından gelir.", 409, "shipment_not_manual")
+        return self.handle_cargo_webhook(sub_order_id=sub_order_id, status=status)
+
+    def merchant_update_offer(self, merchant_id: str, offer_id: str, req: Any) -> dict[str, Any]:
+        offer = self.repo.get_offer(offer_id)
+        if not offer or offer.get("merchant_id") != merchant_id:
+            raise MarketplaceError("Ürün teklifi bulunamadı.", 404, "offer_not_found")
+        if req.price_minor is not None:
+            offer["price_minor"] = int(req.price_minor)
+        if req.stock_qty is not None:
+            offer["stock_qty"] = int(req.stock_qty)
+        if req.status is not None:
+            offer["status"] = req.status
+        saved = self.repo.upsert_offer(offer)
+        self.repo.append_audit_log(
+            actor_id=merchant_id,
+            actor_role="merchant",
+            action="offer_quick_update",
+            entity_type="merchant_offer",
+            entity_id=offer_id,
+            meta={k: v for k, v in (("price_minor", req.price_minor), ("stock_qty", req.stock_qty), ("status", req.status)) if v is not None},
+        )
+        return saved
+
+    def admin_review_order(self, order_id: str, note: str, admin_id: str) -> dict[str, Any]:
+        order = self.repo.get_order(order_id)
+        if not order:
+            raise MarketplaceError("Sipariş bulunamadı.", 404, "order_not_found")
+        order["needs_attention"] = False
+        order["attention_note"] = note
+        saved = self.repo.save_order(order)
+        self.repo.append_audit_log(
+            actor_id=admin_id, actor_role="admin", action="order_reviewed", entity_type="order", entity_id=order_id, meta={"note": note}
+        )
+        return saved
+
+    def admin_add_member(self, merchant_id: str, user_id: str, role: str, admin_id: str) -> dict[str, Any]:
+        if not self.repo.get_merchant(merchant_id):
+            raise MarketplaceError("Satıcı bulunamadı.", 404, "merchant_not_found")
+        self.repo.add_merchant_member(merchant_id, user_id, role)
+        self.repo.append_audit_log(
+            actor_id=admin_id, actor_role="admin", action="merchant_member_added", entity_type="merchant", entity_id=merchant_id,
+            meta={"user_id": user_id, "role": role},
+        )
+        return {"merchant_id": merchant_id, "user_id": user_id, "role": role}
 
     def handle_cargo_webhook(self, *, sub_order_id: str, status: str) -> dict[str, Any]:
         sub = self.repo.get_sub_order(sub_order_id)

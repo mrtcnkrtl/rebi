@@ -212,6 +212,24 @@ class SupabaseMarketplaceRepository:
             on_conflict="merchant_id,user_id",
         ).execute()
 
+    def list_memberships(self, user_id: str) -> list[dict[str, Any]]:
+        rows = self._select("merchant_members", [("eq", "user_id", user_id)])
+        return [r for r in rows if r.get("is_active")]
+
+    def list_disputes(self, statuses: Optional[list[str]] = None) -> list[dict[str, Any]]:
+        filters = [("in", "status", statuses)] if statuses else []
+        return [_from_row(r) for r in self._select("return_disputes", filters, "created_at", True)]
+
+    def list_recent_orders(self, limit: int = 200) -> list[dict[str, Any]]:
+        """Yönetim görünümü: en yeni siparişler (tüm tabloyu okumadan)."""
+        try:
+            res = self.sb.table("orders").select("*").order("created_at", desc=True).limit(limit).execute()
+        except Exception as exc:
+            if _is_invalid_input(exc):
+                return []
+            raise
+        return [_from_row(r) for r in (res.data or [])]
+
     def is_merchant_member(self, merchant_id: str, user_id: str) -> bool:
         row = self._one("merchant_members", merchant_id=merchant_id, user_id=user_id)
         return bool(row and row.get("is_active"))

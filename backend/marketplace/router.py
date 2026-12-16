@@ -28,6 +28,10 @@ from marketplace.models import (
     AdminCatalogModerationRequest,
     AdminCommissionRuleRequest,
     AdminKycDecisionRequest,
+    AdminMemberRequest,
+    AdminOrderReviewRequest,
+    MerchantOfferQuickUpdate,
+    ShipmentStatusUpdate,
     CatalogProductProposalRequest,
     CourierCompleteRequest,
     CourierLocationUpdateRequest,
@@ -100,6 +104,32 @@ def _enforce_admin(request: Request) -> str:
     if meta.get("role") == "marketplace_admin" or sub in allowed_ids:
         return sub
     raise HTTPException(status_code=403, detail="Bu işlem için pazaryeri yöneticisi yetkisi gerekli.")
+
+
+def _is_admin(request: Request) -> bool:
+    try:
+        _enforce_admin(request)
+        return True
+    except HTTPException:
+        return False
+
+
+def _session_user_id(request: Request) -> str:
+    """Panel uçları: oturumdaki kullanıcı (geliştirmede `?user_id=`)."""
+    if jwt_auth_enabled():
+        payload = decode_supabase_jwt_payload(request)
+        sub = str((payload or {}).get("sub") or "")
+        if not sub:
+            raise HTTPException(status_code=401, detail="Oturum gerekli.")
+        return sub
+    if insecure_auth_allowed():
+        return str(request.query_params.get("user_id") or "")
+    raise HTTPException(status_code=503, detail="Sunucu kimlik doğrulaması yapılandırılmamış.")
+
+
+# Satıcıya gönderilecek paketin adresi gerekir; ödenmemiş/başarısız siparişler satıcıya hiç gösterilmez.
+_MERCHANT_HIDDEN_STATUSES = frozenset({"pending_payment", "payment_failed"})
+_ADDRESS_VISIBLE_STATUSES = frozenset({"paid", "accepted", "preparing", "ready_for_pickup", "in_transit"})
 
 
 def _enforce_merchant_member(request: Request, merchant_id: str) -> str:
@@ -393,17 +423,85 @@ def merchant_upsert_offer(request: Request, merchant_id: str, req: MerchantOffer
 def merchant_list_sub_orders(request: Request, merchant_id: str):
     _enforce_merchant_member(request, merchant_id)
     repo = _repo()
-    subs = repo.list_sub_orders(merchant_id=merchant_id)
-    return {
-        "sub_orders": [
-            {
-                **s,
-                "items": repo.list_sub_order_items(s["id"]),
-                "cargo_shipment": repo.get_cargo_shipment(s["id"]),
+    out = []
+    for s in repo.list_sub_orders(merchant_id=merchant_id):
+        if s.get("status") in _MERCHANT_HIDDEN_STATUSES:
+            continue
+        row = {**s, "items": repo.list_sub_order_items(s["id"]), "cargo_shipment": repo.get_cargo_shipment(s["id"])}
+        if s.get("status") in _ADDRESS_VISIBLE_STATUSES:
+            order = repo.get_order(s["order_id"]) or {}
+            addr = order.get("shipping_address_snapshot") or {}
+            # Gönderim için gereken alanlar; fatura/vergi bilgisi ve konum satıcıya gitmez.
+            row["ship_to"] = {
+                k: addr.get(k)
+                for k in ("recipient_name", "phone", "city", "district", "neighborhood", "address_line", "building_floor_apt", "delivery_note")
             }
-            for s in subs
-        ]
-    }
+        out.append(row)
+    out.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return {"sub_orders": out}
+
+
+@router.get("/merchant/me", tags=["merchant"], dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))])
+def merchant_me(request: Request):
+    """Panel girişi: oturumdaki kullanıcının satıcı hesapları ve yöneticilik bilgisi."""
+    uid = _session_user_id(request)
+    repo = _repo()
+    merchants = []
+    for m in repo.list_memberships(uid) if uid else []:
+        merchant = repo.get_merchant(m["merchant_id"])
+        if merchant:
+            merchants.append(
+                {
+                    "id": merchant["id"],
+                    "display_name": merchant.get("display_name"),
+                    "kyc_status": merchant.get("kyc_status"),
+                    "is_first_party": bool(merchant.get("is_first_party")),
+                    "role": m.get("role"),
+                }
+            )
+    return {"merchants": merchants, "is_admin": _is_admin(request)}
+
+
+@router.get("/merchant/{merchant_id}/offers", tags=["merchant"], dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))])
+def merchant_list_offers(request: Request, merchant_id: str):
+    _enforce_merchant_member(request, merchant_id)
+    repo = _repo()
+    products = {p["id"]: p for p in repo.list_catalog_products()}
+    out = []
+    for o in repo.list_offers(merchant_id=merchant_id):
+        p = products.get(o.get("catalog_product_id")) or {}
+        out.append(
+            {
+                "id": o["id"],
+                "product_name": p.get("name_tr") or "",
+                "size_label": p.get("size_label") or "",
+                "price_minor": o.get("price_minor"),
+                "stock_qty": o.get("stock_qty"),
+                "reserved_qty": o.get("reserved_qty") or 0,
+                "status": o.get("status"),
+                "expiry_date": o.get("expiry_date"),
+            }
+        )
+    out.sort(key=lambda r: r["product_name"])
+    return {"offers": out}
+
+
+@router.patch(
+    "/merchant/{merchant_id}/offers/{offer_id}", tags=["merchant"], dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))]
+)
+def merchant_quick_update_offer(request: Request, merchant_id: str, offer_id: str, req: MerchantOfferQuickUpdate):
+    _enforce_merchant_member(request, merchant_id)
+    return _handle(lambda: {"offer": _service().merchant_update_offer(merchant_id, offer_id, req)})
+
+
+@router.post(
+    "/merchant/{merchant_id}/sub-orders/{sub_order_id}/shipment-status",
+    tags=["merchant"],
+    dependencies=[Depends(rate_limit_dependency(LIMIT_STORE))],
+)
+def merchant_shipment_status(request: Request, merchant_id: str, sub_order_id: str, req: ShipmentStatusUpdate):
+    _enforce_merchant_member(request, merchant_id)
+    return _handle(lambda: _service().merchant_update_shipment(merchant_id, sub_order_id, req.status))
 
 
 @router.post(
@@ -500,6 +598,75 @@ def admin_add_commission_rule(request: Request, req: AdminCommissionRuleRequest)
 def admin_resolve_dispute(request: Request, dispute_id: str, req: ResolveDisputeRequest):
     admin_id = _enforce_admin(request)
     return _handle(lambda: {"dispute": _service().admin_resolve_dispute(dispute_id, req, admin_id=admin_id)})
+
+
+@router.get("/admin/marketplace/overview", tags=["admin-marketplace"])
+def admin_overview(request: Request):
+    """Yönetim paneli: incelenmesi gerekenler (sorunlu sipariş, bekleyen başvuru, açık iade) ve son siparişler."""
+    _enforce_admin(request)
+    repo = _repo()
+    recent = repo.list_recent_orders(200)
+    attention = [o for o in recent if o.get("needs_attention") or o.get("stock_shortfall")]
+    subs_by_order = {}
+    for o in recent[:50]:
+        subs_by_order[o["id"]] = [
+            {k: s.get(k) for k in ("id", "sub_order_no", "merchant_name", "status", "fulfillment_type")}
+            for s in repo.list_sub_orders(order_id=o["id"])
+        ]
+
+    def brief(o: dict) -> dict:
+        return {
+            "id": o["id"],
+            "order_no": o.get("order_no"),
+            "created_at": o.get("created_at"),
+            "payment_status": o.get("payment_status"),
+            "grand_total_minor": o.get("grand_total_minor"),
+            "currency": o.get("currency") or "TRY",
+            "needs_attention": bool(o.get("needs_attention")),
+            "stock_shortfall": bool(o.get("stock_shortfall")),
+            "payment_mismatch": o.get("payment_mismatch") or [],
+            "attention_note": o.get("attention_note"),
+            "sub_orders": subs_by_order.get(o["id"], []),
+        }
+
+    disputes = []
+    for d in repo.list_disputes(["opened", "merchant_review", "return_shipping", "admin_arbitration"]):
+        sub = repo.get_sub_order(d["sub_order_id"]) or {}
+        disputes.append(
+            {
+                "id": d["id"],
+                "created_at": d.get("created_at"),
+                "status": d.get("status"),
+                "reason": d.get("reason"),
+                "hygiene_seal_intact": bool(d.get("hygiene_seal_intact")),
+                "description": d.get("description"),
+                "sub_order_no": sub.get("sub_order_no"),
+                "merchant_name": sub.get("merchant_name"),
+            }
+        )
+    pending = [
+        {k: m.get(k) for k in ("id", "display_name", "legal_name", "tax_no", "tax_office", "contact_email", "created_at", "kyc_status")}
+        for m in repo.list_merchants()
+        if m.get("kyc_status") == "pending_review"
+    ]
+    return {
+        "attention_orders": [brief(o) for o in attention],
+        "pending_merchants": pending,
+        "open_disputes": disputes,
+        "recent_orders": [brief(o) for o in recent[:50]],
+    }
+
+
+@router.post("/admin/marketplace/orders/{order_id}/review", tags=["admin-marketplace"])
+def admin_review_order(request: Request, order_id: str, req: AdminOrderReviewRequest):
+    admin_id = _enforce_admin(request)
+    return _handle(lambda: {"order": _service().admin_review_order(order_id, req.note, admin_id)})
+
+
+@router.post("/admin/marketplace/merchants/{merchant_id}/members", tags=["admin-marketplace"])
+def admin_add_merchant_member(request: Request, merchant_id: str, req: AdminMemberRequest):
+    admin_id = _enforce_admin(request)
+    return _handle(lambda: {"member": _service().admin_add_member(merchant_id, req.user_id, req.role, admin_id)})
 
 
 @router.get("/admin/marketplace/finance/withholding-report", tags=["admin-marketplace"])

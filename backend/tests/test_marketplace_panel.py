@@ -1,0 +1,152 @@
+"""Satıcı ve yönetim paneli uçları: yetki, görünürlük (adres yalnız ödenmiş pakette), elle kargo, hızlı fiyat/stok."""
+
+from __future__ import annotations
+
+import pytest
+
+from marketplace.payments.base import CheckoutRetrieveResult
+from marketplace.payments.mock import MockMarketplacePaymentProvider
+from marketplace.repository import get_marketplace_repo
+from marketplace.seed_marketplace import REBI_1P_MERCHANT_ID
+from tests.test_marketplace import _auth_header, client  # noqa: F401
+from tests.test_marketplace_iyzico import BUYER, _callback, _checkout
+
+OPS = "rebi-1p-ops"
+ADMIN = "11111111-2222-4333-8444-555555555555"
+
+
+def _paid_order(client, key):  # noqa: F811
+    order = _checkout(client, key=key)["order"]
+    assert _callback(client, order["provider_payment_id"]).status_code == 303
+    return order
+
+
+def _merchant_subs(client, user=OPS):  # noqa: F811
+    return client.get(f"/merchant/{REBI_1P_MERCHANT_ID}/sub-orders", headers=_auth_header(user))
+
+
+def test_merchant_me_lists_memberships_and_admin_flag(client):  # noqa: F811
+    me = client.get("/merchant/me", headers=_auth_header(OPS)).json()
+    assert [m["id"] for m in me["merchants"]] == [REBI_1P_MERCHANT_ID]
+    assert me["merchants"][0]["is_first_party"] is True and me["is_admin"] is False
+
+    stranger = client.get("/merchant/me", headers=_auth_header("someone")).json()
+    assert stranger == {"merchants": [], "is_admin": False}
+    assert client.get("/merchant/me", headers=_auth_header(ADMIN, role="marketplace_admin")).json()["is_admin"] is True
+    assert client.get("/merchant/me").status_code == 401
+
+
+def test_merchant_sees_only_paid_packages_with_ship_to_address(client):  # noqa: F811
+    unpaid = _checkout(client, key="idem-panel-unpaid")["order"]
+    paid = _paid_order(client, "idem-panel-paid")
+    subs = _merchant_subs(client).json()["sub_orders"]
+    order_ids = {s["order_id"] for s in subs}
+    assert paid["id"] in order_ids and unpaid["id"] not in order_ids
+    sub = next(s for s in subs if s["order_id"] == paid["id"])
+    assert sub["ship_to"]["recipient_name"] == "Ayşe Yılmaz"
+    assert sub["ship_to"]["address_line"].startswith("Bahariye")
+    assert "tax_info" not in sub["ship_to"] and "lat" not in sub["ship_to"]
+
+    assert _merchant_subs(client, user="intruder").status_code == 403
+
+
+def test_manual_cargo_flow_reaches_buyer(client, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("MARKETPLACE_CARGO_PROVIDER", "none")
+    paid = _paid_order(client, "idem-panel-ship")
+    sub = next(s for s in _merchant_subs(client).json()["sub_orders"] if s["order_id"] == paid["id"])
+    base = f"/merchant/{REBI_1P_MERCHANT_ID}/sub-orders/{sub['id']}"
+    h = _auth_header(OPS)
+
+    assert client.post(f"{base}/decision", json={"accept": True}, headers=h).status_code == 200
+    # Entegrasyon yok ve takip numarası verilmedi: uydurma numara üretilmez.
+    no_tracking = client.post(f"{base}/dispatch", json={"carrier_code": "yurtici"}, headers=h)
+    assert no_tracking.status_code == 409 and no_tracking.json()["detail"]["code"] == "tracking_number_required"
+    bad_carrier = client.post(f"{base}/dispatch", json={"carrier_code": "uydurma", "tracking_number": "ABC123456"}, headers=h)
+    assert bad_carrier.status_code == 422
+
+    sent = client.post(f"{base}/dispatch", json={"carrier_code": "yurtici", "tracking_number": "yk-1234567"}, headers=h)
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["sub_order"]["status"] == "in_transit"
+
+    detail = client.get(f"/marketplace/orders/{paid['id']}", params={"user_id": BUYER}, headers=_auth_header(BUYER)).json()
+    cargo = next(s for s in detail["order"]["sub_orders"] if s["id"] == sub["id"])["cargo"]
+    assert cargo["carrier_code"] == "yurtici" and cargo["tracking_number"] == "YK-1234567"
+
+    done = client.post(f"{base}/shipment-status", json={"status": "delivered"}, headers=h)
+    assert done.status_code == 200 and done.json()["sub_order"]["status"] == "delivered"
+    assert client.post(f"{base}/shipment-status", json={"status": "delivered"}, headers=_auth_header("intruder")).status_code == 403
+
+
+def test_integrated_cargo_status_cannot_be_set_by_hand(client):  # noqa: F811
+    paid = _paid_order(client, "idem-panel-mockcargo")
+    sub = next(s for s in _merchant_subs(client).json()["sub_orders"] if s["order_id"] == paid["id"])
+    base = f"/merchant/{REBI_1P_MERCHANT_ID}/sub-orders/{sub['id']}"
+    h = _auth_header(OPS)
+    client.post(f"{base}/decision", json={"accept": True}, headers=h)
+    assert client.post(f"{base}/dispatch", json={"carrier_code": "aras"}, headers=h).status_code == 200
+    res = client.post(f"{base}/shipment-status", json={"status": "delivered"}, headers=h)
+    assert res.status_code == 409 and res.json()["detail"]["code"] == "shipment_not_manual"
+
+
+def test_cargo_provider_fails_closed_in_production(monkeypatch):
+    from marketplace.logistics.cargo import CargoProviderUnavailable, get_cargo_provider
+
+    monkeypatch.delenv("MARKETPLACE_CARGO_PROVIDER", raising=False)
+    monkeypatch.setenv("API_ALLOW_INSECURE_AUTH", "0")
+    monkeypatch.delenv("MARKETPLACE_ALLOW_MOCK_PAYMENTS", raising=False)
+    with pytest.raises(CargoProviderUnavailable):
+        get_cargo_provider()
+    monkeypatch.setenv("MARKETPLACE_CARGO_PROVIDER", "mock")
+    with pytest.raises(CargoProviderUnavailable):
+        get_cargo_provider()
+
+
+def test_offer_quick_update_and_ownership(client):  # noqa: F811
+    h = _auth_header(OPS)
+    offers = client.get(f"/merchant/{REBI_1P_MERCHANT_ID}/offers", headers=h).json()["offers"]
+    assert offers and {"product_name", "price_minor", "stock_qty", "status"} <= set(offers[0])
+    oid = offers[0]["id"]
+    res = client.patch(f"/merchant/{REBI_1P_MERCHANT_ID}/offers/{oid}", json={"price_minor": 61900, "stock_qty": 7}, headers=h)
+    assert res.status_code == 200
+    saved = get_marketplace_repo().get_offer(oid)
+    assert saved["price_minor"] == 61900 and saved["stock_qty"] == 7
+    assert client.patch(f"/merchant/{REBI_1P_MERCHANT_ID}/offers/{oid}", json={"status": "deleted"}, headers=h).status_code == 422
+    assert client.patch(f"/merchant/{REBI_1P_MERCHANT_ID}/offers/{oid}", json={"price_minor": 1}, headers=_auth_header("intruder")).status_code == 403
+
+    get_marketplace_repo().add_merchant_member("other-merchant-id", OPS)
+    other = client.patch(f"/merchant/other-merchant-id/offers/{oid}", json={"price_minor": 1}, headers=h)
+    assert other.status_code == 404, "başka satıcının teklifi değiştirilemez"
+
+
+def test_admin_overview_shows_attention_orders_and_review_clears_them(client, monkeypatch):  # noqa: F811
+    order = _checkout(client, key="idem-panel-mismatch")["order"]
+    original = MockMarketplacePaymentProvider.retrieve_checkout
+
+    def short_paid(self, *, token, conversation_id):
+        r = original(self, token=token, conversation_id=conversation_id)
+        return CheckoutRetrieveResult("paid", r.paid_minor - 100, r.currency, r.basket_id, token, r.item_transaction_ids)
+
+    monkeypatch.setattr(MockMarketplacePaymentProvider, "retrieve_checkout", short_paid)
+    _callback(client, order["provider_payment_id"])
+
+    assert client.get("/admin/marketplace/overview", headers=_auth_header(OPS)).status_code == 403
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    ov = client.get("/admin/marketplace/overview", headers=admin).json()
+    hit = next(o for o in ov["attention_orders"] if o["id"] == order["id"])
+    assert hit["payment_mismatch"] == ["amount"]
+    assert {"pending_merchants", "open_disputes", "recent_orders"} <= set(ov)
+
+    assert client.post(f"/admin/marketplace/orders/{order['id']}/review", json={"note": "iyzico panelinden iade edildi"}, headers=admin).status_code == 200
+    ov2 = client.get("/admin/marketplace/overview", headers=admin).json()
+    assert order["id"] not in {o["id"] for o in ov2["attention_orders"]}
+
+
+def test_admin_adds_merchant_member(client):  # noqa: F811
+    admin = _auth_header(ADMIN, role="marketplace_admin")
+    new_user = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+    res = client.post(f"/admin/marketplace/merchants/{REBI_1P_MERCHANT_ID}/members", json={"user_id": new_user, "role": "operator"}, headers=admin)
+    assert res.status_code == 200
+    assert client.get("/merchant/me", headers=_auth_header(new_user)).json()["merchants"][0]["role"] == "operator"
+    assert client.post(
+        f"/admin/marketplace/merchants/{REBI_1P_MERCHANT_ID}/members", json={"user_id": new_user}, headers=_auth_header(OPS)
+    ).status_code == 403

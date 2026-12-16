@@ -93,6 +93,21 @@ class InMemoryMarketplaceRepository:
                 {"merchant_id": merchant_id, "user_id": user_id, "role": role, "is_active": True}
             )
 
+    def list_memberships(self, user_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            return [copy.deepcopy(m) for m in self.merchant_members if m["user_id"] == user_id and m["is_active"]]
+
+    def list_disputes(self, statuses: Optional[list[str]] = None) -> list[dict[str, Any]]:
+        with self._lock:
+            out = [copy.deepcopy(d) for d in self.disputes.values() if not statuses or d.get("status") in statuses]
+            out.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+            return out
+
+    def list_recent_orders(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self._lock:
+            out = sorted(self.orders.values(), key=lambda r: str(r.get("created_at") or ""), reverse=True)
+            return [copy.deepcopy(o) for o in out[:limit]]
+
     def is_merchant_member(self, merchant_id: str, user_id: str) -> bool:
         with self._lock:
             return any(

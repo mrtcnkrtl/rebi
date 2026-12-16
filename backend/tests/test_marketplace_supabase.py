@@ -27,6 +27,19 @@ test_partial_merchant_rejection_reverses_ledger_and_restores_stock = (
 )
 test_6502_hygiene_seal_rule_and_counterfeit_auto_freeze = base.test_6502_hygiene_seal_rule_and_counterfeit_auto_freeze
 
+# Panel ve ödeme dönüşü uçları da gerçek tablo şemasıyla (yabancı anahtar, NOT NULL) denenir.
+from tests import test_marketplace_iyzico as iyz  # noqa: E402
+from tests import test_marketplace_panel as panel  # noqa: E402
+
+test_callback_pays_order_after_server_side_lookup = iyz.test_callback_pays_order_after_server_side_lookup
+test_amount_mismatch_holds_order_for_review = iyz.test_amount_mismatch_holds_order_for_review
+test_merchant_me_lists_memberships_and_admin_flag = panel.test_merchant_me_lists_memberships_and_admin_flag
+test_merchant_sees_only_paid_packages_with_ship_to_address = panel.test_merchant_sees_only_paid_packages_with_ship_to_address
+test_manual_cargo_flow_reaches_buyer = panel.test_manual_cargo_flow_reaches_buyer
+test_admin_overview_shows_attention_orders_and_review_clears_them = (
+    panel.test_admin_overview_shows_attention_orders_and_review_clears_them
+)
+
 
 @pytest.fixture()
 def fake_db():

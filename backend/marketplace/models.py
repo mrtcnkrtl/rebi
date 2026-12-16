@@ -221,6 +221,8 @@ class SubOrderDecisionRequest(BaseModel):
 
 class DispatchLogisticsRequest(BaseModel):
     carrier_code: Optional[str] = Field(default=None, max_length=40)  # cargo için: yurtici, aras, mng, kolaygelsin
+    # Satıcı kendi kargo anlaşmasıyla gönderdiyse takip numarasını elle girer (entegrasyon yokken tek yol).
+    tracking_number: Optional[str] = Field(default=None, min_length=6, max_length=40, pattern=r"^[A-Za-z0-9\-]+$")
     courier_provider: Optional[str] = Field(default=None, max_length=40)  # courier için: vigo, pakettaxi, banabikurye, own_courier
     own_courier_name: Optional[str] = Field(default=None, max_length=80)
     own_courier_phone: Optional[str] = Field(default=None, max_length=24)
@@ -244,6 +246,25 @@ class OpenDisputeRequest(BaseModel):
     hygiene_seal_intact: bool = False
     description: Optional[str] = Field(default=None, max_length=1000)
     evidence_photos: list[str] = Field(default_factory=list)
+
+
+class MerchantOfferQuickUpdate(BaseModel):
+    price_minor: Optional[int] = Field(default=None, gt=0, le=10_000_000)
+    stock_qty: Optional[int] = Field(default=None, ge=0, le=100000)
+    status: Optional[str] = Field(default=None, pattern=r"^(active|paused)$")
+
+
+class ShipmentStatusUpdate(BaseModel):
+    status: str = Field(pattern=r"^(in_transit|delivered)$")
+
+
+class AdminOrderReviewRequest(BaseModel):
+    note: str = Field(min_length=3, max_length=500)
+
+
+class AdminMemberRequest(BaseModel):
+    user_id: str = Field(min_length=36, max_length=36)
+    role: str = Field(default="operator", pattern=r"^(owner|manager|operator|finance)$")
 
 
 class ResolveDisputeRequest(BaseModel):

@@ -25,6 +25,7 @@ import Support from "./pages/Support";
 import GetApp from "./pages/GetApp";
 import Store from "./pages/Store";
 import Checkout from "./pages/Checkout";
+import Panel from "./pages/Panel";
 import MyOrders, { OrderResult } from "./pages/Orders";
 import CookieNotice from "./components/CookieNotice";
 
@@ -103,6 +104,7 @@ function AppRoutes() {
         <Route path="/magaza/siparis" element={<ProtectedRoute><OrderResult /></ProtectedRoute>} />
         <Route path="/magaza/siparislerim" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
         <Route path="/magaza/:slug" element={<Store />} />
+        <Route path="/panel" element={<ProtectedRoute><Panel /></ProtectedRoute>} />
         <Route path="/rebi" element={<Chat />} />
         {RoutineChoicePreview && (
           <Route
