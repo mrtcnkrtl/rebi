@@ -54,6 +54,7 @@ class OrderCard extends StatelessWidget {
     final created = DateTime.tryParse('${order['created_at'] ?? ''}')?.toLocal();
     final subs = (order['sub_orders'] as List? ?? const []).whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
     final addr = order['shipping_address_snapshot'] is Map ? Map<String, dynamic>.from(order['shipping_address_snapshot'] as Map) : null;
+    final contract = order['sales_contract'] is Map ? Map<String, dynamic>.from(order['sales_contract'] as Map) : null;
     const steps = ['paid', 'preparing', 'in_transit', 'delivered'];
     return RCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -138,6 +139,23 @@ class OrderCard extends StatelessWidget {
               if (addr != null)
                 Text('${i18n.t('shop.deliverTo')}: ${addr['recipient_name'] ?? ''} · ${addr['district'] ?? ''} / ${addr['city'] ?? ''}',
                     style: tx(12, c: Tw.gray500)),
+              if (contract != null && contract['pre_info'] is Map) ...[
+                const SizedBox(height: 8),
+                Text(i18n.t('shop.preInfoAccepted', {'date': _acceptedAt(contract['accepted_at'], i18n.lang)}),
+                    style: tx(12, w: 6, c: Tw.gray900)),
+                for (final p in ((contract['pre_info'] as Map)['packages'] as List? ?? const []))
+                  if (p is Map)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text('${i18n.t('shop.soldBy')}: ${sellerIdentityLine(p['seller'], i18n.t('shop.mersis'))}',
+                          style: tx(11.5, c: Tw.gray500, h: relaxed)),
+                    ),
+                const SizedBox(height: 4),
+                Wrap(spacing: 12, children: [
+                  TextLink(i18n.t('legal.goodsPreInfoTitle'), onTap: () => context.push('/urun-on-bilgilendirme'), underline: true, style: tx(12, w: 6, c: Tw.teal700)),
+                  TextLink(i18n.t('legal.goodsDistanceTitle'), onTap: () => context.push('/urun-mesafeli-satis'), underline: true, style: tx(12, w: 6, c: Tw.teal700)),
+                ]),
+              ],
             ],
           ),
           ),
@@ -145,6 +163,12 @@ class OrderCard extends StatelessWidget {
       ]),
     );
   }
+}
+
+String _acceptedAt(Object? iso, String lang) {
+  final d = DateTime.tryParse('${iso ?? ''}');
+  if (d == null) return '';
+  return DateFormat('d MMMM y HH:mm', lang.startsWith('en') ? 'en_GB' : 'tr_TR').format(d.toLocal());
 }
 
 /// Ödeme dönüşü: durum sunucudan okunur; banka onayı yoldaysa birkaç kez yeniden sorulur.

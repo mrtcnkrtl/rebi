@@ -150,3 +150,37 @@ def test_admin_adds_merchant_member(client):  # noqa: F811
     assert client.post(
         f"/admin/marketplace/merchants/{REBI_1P_MERCHANT_ID}/members", json={"user_id": new_user}, headers=_auth_header(OPS)
     ).status_code == 403
+
+
+def test_quote_shows_seller_identity_and_order_keeps_pre_info(client):  # noqa: F811
+    from tests.test_marketplace_iyzico import BUYER as buyer
+
+    prods = client.get("/marketplace/products").json()["products"]
+    offer_id = next(p for p in prods if p.get("buybox_winner"))["buybox_winner"]["offer_id"]
+    quote = client.post(
+        "/marketplace/quote", json={"items": [{"offer_id": offer_id, "quantity": 2, "fulfillment_type": "cargo"}]}
+    ).json()
+    seller = quote["sub_orders"][0]["seller"]
+    assert seller["legal_name"] == "A3 Biyoteknoloji A.Ş." and "Gebze" in seller["address"]
+    assert "tax_no" not in seller and "iban" not in seller
+
+    paid = _paid_order(client, "idem-panel-preinfo")
+    stored = get_marketplace_repo().get_order(paid["id"])["sales_contract_snapshot"]
+    assert stored["version"] == "goods-v1"
+    pre = stored["pre_info"]
+    assert pre["grand_total_minor"] > 0 and pre["withdrawal_days"] == 14
+    assert pre["packages"][0]["seller"]["legal_name"] == "A3 Biyoteknoloji A.Ş."
+    assert pre["packages"][0]["items"][0]["name"]
+
+    detail = client.get(f"/marketplace/orders/{paid['id']}", params={"user_id": buyer}, headers=_auth_header(buyer)).json()["order"]
+    assert detail["sales_contract"]["pre_info"]["packages"][0]["seller"]["address"]
+    assert "sales_contract_snapshot" not in detail and "buyer_ip_hash" not in str(detail)
+
+
+def test_seller_address_does_not_repeat_district_and_city():
+    from marketplace.service import _full_address
+
+    assert _full_address({"address_text": "Hacıhalil Mah. No: 1 Gebze / Kocaeli", "district": "Gebze", "city": "Kocaeli"}) == (
+        "Hacıhalil Mah. No: 1 Gebze / Kocaeli"
+    )
+    assert _full_address({"address_text": "Moda Cad. No: 3", "district": "Kadıköy", "city": "İstanbul"}) == "Moda Cad. No: 3 Kadıköy / İstanbul"

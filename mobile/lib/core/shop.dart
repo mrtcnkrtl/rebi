@@ -85,6 +85,19 @@ String formatMoney(int minor, {String currency = 'TRY', String lang = 'tr'}) {
 }
 
 /// Türkiye cep telefonu → +905xxxxxxxxx; geçersizse boş.
+/// Ön bilgilendirmedeki satıcı kimliği: unvan · adres · MERSİS · e-posta · telefon (yalnız dolu alanlar).
+String sellerIdentityLine(Object? seller, String mersisLabel) {
+  if (seller is! Map) return '';
+  final mersis = '${seller['mersis_no'] ?? ''}';
+  return [
+    '${seller['legal_name'] ?? ''}',
+    '${seller['address'] ?? ''}',
+    if (mersis.isNotEmpty) '$mersisLabel $mersis',
+    '${seller['email'] ?? ''}',
+    '${seller['phone'] ?? ''}',
+  ].where((x) => x.trim().isNotEmpty).join(' · ');
+}
+
 String normalizePhone(String raw) {
   var d = raw.replaceAll(RegExp(r'\D'), '');
   if (d.startsWith('90')) d = d.substring(2);

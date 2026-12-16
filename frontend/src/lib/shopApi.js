@@ -165,3 +165,17 @@ export function addressErrors(a) {
   if (String(a.address_line || "").trim().length < 10) errors.address_line = "shop.errAddress";
   return errors;
 }
+
+/** Ön bilgilendirmedeki satıcı kimliği: unvan · adres · MERSİS · e-posta · telefon (yalnız dolu alanlar). */
+export function sellerIdentityLine(seller, t) {
+  if (!seller) return "";
+  return [
+    seller.legal_name,
+    seller.address,
+    seller.mersis_no ? `${t("shop.mersis")} ${seller.mersis_no}` : "",
+    seller.email,
+    seller.phone,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

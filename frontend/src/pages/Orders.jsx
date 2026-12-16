@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Loader2, Package, XCircl
 import LegalLinks from "../components/LegalLinks";
 import { useAuth } from "../context/AuthContext";
 import { clearCart } from "../lib/storeCart";
-import { fetchMyOrder, fetchMyOrders, forgetCheckoutKey, formatMoney, orderStage } from "../lib/shopApi";
+import { fetchMyOrder, fetchMyOrders, forgetCheckoutKey, formatMoney, orderStage, sellerIdentityLine } from "../lib/shopApi";
 
 const STAGE_STEPS = ["paid", "preparing", "in_transit", "delivered"];
 
@@ -39,6 +39,21 @@ function Progress({ stage, t }) {
       ))}
     </ol>
   );
+}
+
+function fmtAccepted(iso, lang) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleString(String(lang).startsWith("en") ? "en-GB" : "tr-TR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
 }
 
 export function OrderCard({ order, lang, t, open = false }) {
@@ -92,6 +107,25 @@ export function OrderCard({ order, lang, t, open = false }) {
               {t("shop.deliverTo")}: {order.shipping_address_snapshot.recipient_name} · {order.shipping_address_snapshot.district} /{" "}
               {order.shipping_address_snapshot.city}
             </p>
+          ) : null}
+          {order.sales_contract?.pre_info ? (
+            <div className="rounded-xl border border-rule p-3 text-xs text-ink-soft">
+              <p className="font-semibold text-ink">{t("shop.preInfoAccepted", { date: fmtAccepted(order.sales_contract.accepted_at, lang) })}</p>
+              {(order.sales_contract.pre_info.packages || []).map((p, i) => (
+                <p key={i} className="mt-1">
+                  {t("shop.soldBy")}: {sellerIdentityLine(p.seller, t)}
+                </p>
+              ))}
+              <p className="mt-1">
+                <Link to="/urun-on-bilgilendirme" className="font-semibold text-teal-800 underline underline-offset-2">
+                  {t("legal.goodsPreInfoTitle")}
+                </Link>
+                {" · "}
+                <Link to="/urun-mesafeli-satis" className="font-semibold text-teal-800 underline underline-offset-2">
+                  {t("legal.goodsDistanceTitle")}
+                </Link>
+              </p>
+            </div>
           ) : null}
         </div>
       </details>

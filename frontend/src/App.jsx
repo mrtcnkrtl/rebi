@@ -89,6 +89,8 @@ function AppRoutes() {
         <Route path="/riza" element={<Legal />} />
         <Route path="/on-bilgilendirme" element={<Legal />} />
         <Route path="/mesafeli-satis" element={<Legal />} />
+        <Route path="/urun-on-bilgilendirme" element={<Legal />} />
+        <Route path="/urun-mesafeli-satis" element={<Legal />} />
         <Route path="/gizlilik" element={<Legal />} />
         <Route path="/cerez" element={<Legal />} />
         <Route path="/kullanim-kosullari" element={<Legal />} />

@@ -1,7 +1,7 @@
 /** Yasal metin gövdeleri (KVKK, açık rıza, satış, çerez, gizlilik, koşullar, iade, künye). Dil: tr | en */
 import { COMPANY, companyIdentity, companyRows } from "./company";
 
-export const LEGAL_UPDATED = "15.11.2026";
+export const LEGAL_UPDATED = "16.12.2026";
 
 const NAME = COMPANY.legalName;
 const MAIL = COMPANY.email;
@@ -456,7 +456,7 @@ const EN_TERMS = [
 const TR_REFUND = [
   {
     title: "1. Kapsam",
-    body: "Bu politika Rebi Plus dijital aboneliği için geçerlidir. Temel analiz ve rutin ücretsizdir; ücretsiz kullanımda ödeme alınmaz.",
+    body: "Bu politika Rebi Plus dijital aboneliği için geçerlidir; mağaza ürünleri için 8. bölüme bakın. Temel analiz ve rutin ücretsizdir; ücretsiz kullanımda ödeme alınmaz.",
   },
   {
     title: "2. 14 gün cayma hakkı",
@@ -481,6 +481,10 @@ const TR_REFUND = [
   {
     title: "7. Uyuşmazlık",
     body: "Talebiniz sonuçlanmazsa yerleşim yerinizdeki tüketici hakem heyetine ya da tüketici mahkemesine başvurabilirsiniz.",
+  },
+  {
+    title: "8. Mağaza ürünleri",
+    body: "Rebi Mağaza’dan alınan fiziksel ürünlerde cayma süresi teslimden itibaren başlar; ambalajı açılmış kozmetik ürünler hijyen nedeniyle iade alınmaz. Ayrıntılar Ürün Ön Bilgilendirme Formu’ndadır (rebiovil.com/urun-on-bilgilendirme).",
   },
 ];
 
@@ -513,6 +517,175 @@ const EN_REFUND = [
     title: "7. Disputes",
     body: "If your request is not resolved, you may apply to the consumer arbitration committee or consumer court where you live.",
   },
+  {
+    title: "8. Shop products",
+    body: "For physical products bought from Rebi Shop the withdrawal period starts on delivery; opened cosmetic products cannot be returned for hygiene reasons. Details are in the product Pre-contract Information form (rebiovil.com/urun-on-bilgilendirme).",
+  },
+];
+
+// Rebi Mağaza fiziksel ürün satışı (pazaryeri). Mobil `legal_texts.dart` aynı metni taşır; web_sync_test karşılaştırır.
+const TR_GOODS_PRE = [
+  {
+    title: "1. Satıcı ve aracı hizmet sağlayıcı",
+    body: "Rebi Mağaza bir pazaryeridir; sepetteki her paketin satıcısı ayrı olabilir. Her paketin satıcısının unvanı, açık adresi, MERSİS numarası ve iletişim bilgisi ödeme ekranındaki “Sipariş ön bilgileri” bölümünde, onaydan önce gösterilir ve sipariş ayrıntısında saklanır. “Rebi Resmi Mağazası” ürünlerinde satıcı A3 Biyoteknoloji A.Ş.’dir. Diğer satıcıların ürünlerinde A3 Biyoteknoloji A.Ş. aracı hizmet sağlayıcıdır; satış sözleşmesi alıcı ile o paketin satıcısı arasında kurulur.",
+  },
+  {
+    title: "2. Ürünün temel nitelikleri",
+    body: "Ürün adı, boyutu, içeriği ve kullanım bilgisi ürün sayfasında yer alır. Parti numarası ve son kullanma tarihi teslim edilen ambalajın üzerindedir. Kozmetik ürünler bir hastalığı tedavi etmez; Rebi’nin rutin önerileri tıbbi tavsiye değildir.",
+  },
+  {
+    title: "3. Fiyat ve ödeme",
+    body: "Ürünlerin tüm vergiler dahil satış fiyatı, kargo ücreti ve ödenecek toplam tutar ödeme ekranında, onaydan önce gösterilir; bunun dışında ücret alınmaz. Ödeme banka veya kredi kartıyla, iyzico ödeme kuruluşunun güvenli sayfasında tek seferde alınır. Kart bilgileri Rebi’ye ya da satıcıya ulaşmaz.",
+  },
+  {
+    title: "4. Teslimat",
+    body: "Ürünler ödeme ekranında yazdığınız adrese kargoyla gönderilir. Satıcı siparişi onaylayıp kargoya verir; kargo firması ve takip numarası Siparişlerim sayfasında görünür. Teslim, sipariş tarihinden itibaren en geç 30 gün içinde yapılır. Satıcı paketi süresi içinde onaylamaz ya da reddederse o paket iptal edilir ve bedeli ödeme aracınıza iade edilir.",
+  },
+  {
+    title: "5. Cayma hakkı",
+    body: "Ürünü teslim aldığınız günden itibaren 14 gün içinde, gerekçe göstermeden ve cezai şart ödemeden sözleşmeden cayabilirsiniz. Tek siparişteki ürünler ayrı ayrı teslim edilirse süre son ürünün tesliminden itibaren başlar. Cayma hakkını kullanmadan önce de, ürün teslim edilmeden önce de cayabilirsiniz.",
+  },
+  {
+    title: "6. Cayma hakkının kullanılamadığı durum",
+    body: "Teslimden sonra ambalajı, bandı, mührü veya koruyucu jelatini açılmış olup iadesi sağlık ve hijyen açısından uygun olmayan kozmetik ve kişisel bakım ürünlerinde cayma hakkı kullanılamaz (Mesafeli Sözleşmeler Yönetmeliği m.15/1-ç). Ambalajı açılmamış ürünlerde cayma hakkı geçerlidir. Bu istisna ayıplı ürünleri kapsamaz.",
+  },
+  {
+    title: "7. Cayma nasıl kullanılır",
+    body: "Süre içinde sosyal@rebiovil.com adresine sipariş numaranızla “Cayma talebi” yazmanız yeterlidir; talebin ulaştığı size e-postayla bildirilir. Ürünü, bildirimden itibaren 10 gün içinde, size iletilen anlaşmalı kargoyla geri gönderirsiniz; bu durumda iade kargo ücreti satıcıya aittir. Ödediğiniz tutar, kargo ücreti dahil, cayma bildiriminin ulaşmasından itibaren en geç 14 gün içinde ödeme aracınıza masrafsız iade edilir; satıcı iadeyi ürün kendisine ulaşana kadar bekletebilir.",
+  },
+  {
+    title: "8. Ayıplı, hasarlı veya yanlış ürün",
+    body: "Ürün hasarlı, eksik, yanlış ya da son kullanma tarihi geçmiş gelirse 6502 sayılı Kanun’un 11. maddesindeki haklarınızı kullanabilirsiniz: sözleşmeden dönme, bedelden indirim, ücretsiz onarım veya ayıpsız misliyle değişim. Kargo paketi teslimde hasarlıysa kargo görevlisine tutanak tutturmanızı öneririz. Başvurunuzu fotoğrafla birlikte sosyal@rebiovil.com adresine iletebilirsiniz.",
+  },
+  {
+    title: "9. Şikâyet ve uyuşmazlık",
+    body: "Şikâyetlerinizi sosyal@rebiovil.com adresine ya da ilgili satıcının iletişim adresine iletebilirsiniz. Uyuşmazlıklarda, Ticaret Bakanlığı’nın her yıl belirlediği parasal sınırlar içinde yerleşim yerinizdeki veya işlemin yapıldığı yerdeki tüketici hakem heyetine, sınırın üzerinde tüketici mahkemesine başvurabilirsiniz.",
+  },
+  {
+    title: "10. Kayıt",
+    body: "Bu formu ve Mesafeli Satış Sözleşmesi’ni ödeme ekranında ayrı ayrı onaylarsınız. Onay zamanı ve o anki sipariş bilgileri (satıcılar, ürünler, tutarlar, teslimat adresi) siparişle birlikte saklanır ve Siparişlerim sayfasındaki sipariş ayrıntısında görüntülenebilir.",
+  },
+];
+
+const EN_GOODS_PRE = [
+  {
+    title: "1. Seller and intermediary",
+    body: "Rebi Shop is a marketplace; each parcel in your cart may have a different seller. Each seller’s trade name, address, MERSIS number and contact details are shown under “Order pre-contract information” on the payment screen before you confirm, and are kept in the order details. For “Rebi Official Store” products the seller is A3 Biyoteknoloji A.Ş. For other sellers’ products A3 Biyoteknoloji A.Ş. is the intermediary service provider; the sales contract is made between the buyer and that parcel’s seller.",
+  },
+  {
+    title: "2. Main characteristics",
+    body: "Product name, size, ingredients and directions are on the product page. The batch number and expiry date are on the delivered packaging. Cosmetic products do not treat any disease; Rebi’s routine suggestions are not medical advice.",
+  },
+  {
+    title: "3. Price and payment",
+    body: "The tax-inclusive price of the products, the shipping fee and the total to pay are shown on the payment screen before you confirm; nothing else is charged. Payment is taken once by debit or credit card on the secure page of the payment institution iyzico. Card details never reach Rebi or the seller.",
+  },
+  {
+    title: "4. Delivery",
+    body: "Products are shipped by cargo to the address you enter on the payment screen. The seller confirms the order and hands it to the carrier; the carrier and tracking number appear under My orders. Delivery is made within 30 days of the order at the latest. If the seller does not confirm a parcel in time or rejects it, that parcel is cancelled and its price is refunded to your payment method.",
+  },
+  {
+    title: "5. Right of withdrawal",
+    body: "You may withdraw from the contract within 14 days of receiving the product, without giving a reason and without penalty. If items of one order are delivered separately, the period starts when the last item is delivered. You may also withdraw before the product is delivered.",
+  },
+  {
+    title: "6. When withdrawal does not apply",
+    body: "Withdrawal does not apply to cosmetic and personal care products whose packaging, tape, seal or protective film has been opened after delivery and which cannot be returned for health and hygiene reasons (Distance Contracts Regulation art. 15/1-ç). Withdrawal applies to unopened products. This exception does not cover defective products.",
+  },
+  {
+    title: "7. How to withdraw",
+    body: "Within the period, write “Withdrawal request” with your order number to sosyal@rebiovil.com; you will be told by email that it has arrived. You send the product back within 10 days of your notice with the contracted carrier you are given; in that case the return shipping is paid by the seller. The amount you paid, shipping included, is refunded to your payment method free of charge within 14 days of your notice; the seller may hold the refund until the product reaches it.",
+  },
+  {
+    title: "8. Defective, damaged or wrong products",
+    body: "If a product arrives damaged, incomplete, wrong or past its expiry date, you may use your rights under article 11 of Law No. 6502: withdraw from the contract, a price reduction, free repair, or replacement with a non-defective one. If the parcel is damaged on delivery, we recommend having the courier record it. Send your request with photos to sosyal@rebiovil.com.",
+  },
+  {
+    title: "9. Complaints and disputes",
+    body: "Send complaints to sosyal@rebiovil.com or to the seller’s contact address. For disputes you may apply, within the monetary limits set yearly by the Ministry of Trade, to the consumer arbitration committee where you live or where the purchase was made, and above those limits to the consumer court.",
+  },
+  {
+    title: "10. Record",
+    body: "You approve this form and the Distance Sales Contract separately on the payment screen. The time of approval and the order details at that moment (sellers, products, amounts, delivery address) are kept with the order and can be viewed in the order details under My orders.",
+  },
+];
+
+const TR_GOODS_DISTANCE = [
+  {
+    title: "1. Taraflar",
+    body: "Alıcı, siparişi veren Rebi hesabının sahibidir; teslimat bilgileri sipariş özetindedir. Satıcı, sipariş özetinde her paket için unvanı, açık adresi ve iletişim bilgisiyle gösterilen satıcıdır. Rebi Resmi Mağazası ürünlerinde satıcı A3 Biyoteknoloji A.Ş.’dir; diğer satıcıların ürünlerinde A3 Biyoteknoloji A.Ş. aracı hizmet sağlayıcıdır ve satış sözleşmesinin tarafı değildir.",
+  },
+  {
+    title: "2. Konu",
+    body: "Sözleşmenin konusu, sipariş özetinde nitelikleri, adetleri ve vergiler dahil fiyatları gösterilen ürünlerin satışı ve alıcının adresine teslimidir. Sözleşme, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği’ne tabidir.",
+  },
+  {
+    title: "3. Bedel ve ödeme",
+    body: "Toplam bedel, ürün fiyatları ile kargo ücretinden oluşur ve ödeme ekranında onaydan önce gösterilir. Ödeme, iyzico ödeme kuruluşu aracılığıyla tahsil edilir ve satıcıya mevzuata uygun olarak aktarılır.",
+  },
+  {
+    title: "4. Satıcının yükümlülükleri",
+    body: "Satıcı ürünü sipariş edilen nitelikte, orijinal ve açılmamış ambalajında, son kullanma tarihi yeterli olarak, ısıya veya kırılmaya duyarlı ürünleri uygun ambalajla gönderir. Teslim, sipariş tarihinden itibaren en geç 30 gün içinde yapılır. Ürünün tedariki imkânsızlaşırsa satıcı bunu 3 gün içinde alıcıya bildirir ve ödenen tutarı en geç 14 gün içinde iade eder.",
+  },
+  {
+    title: "5. Alıcının yükümlülükleri",
+    body: "Alıcı teslimat bilgilerini doğru verir ve teslimde paketi kontrol eder. Cayma süresi içinde ürünü olağan kontrolün ötesinde kullanırsa ortaya çıkan değer kaybından sorumludur.",
+  },
+  {
+    title: "6. Cayma hakkı",
+    body: "Alıcı, ürünü teslim aldığı günden itibaren 14 gün içinde gerekçesiz cayabilir. Teslimden sonra ambalajı, bandı veya mührü açılmış olup iadesi sağlık ve hijyen açısından uygun olmayan kozmetik ve kişisel bakım ürünlerinde cayma hakkı kullanılamaz. Cayma ve geri ödeme adımları Ön Bilgilendirme Formu’ndadır (rebiovil.com/urun-on-bilgilendirme).",
+  },
+  {
+    title: "7. Ayıplı ürün",
+    body: "Ürün ayıplı çıkarsa alıcı 6502 sayılı Kanun’un 11. maddesindeki seçimlik haklarını kullanabilir; satıcı bu haklardan doğan yükümlülüklerden sorumludur.",
+  },
+  {
+    title: "8. Yürürlük ve kayıt",
+    body: "Sözleşme, alıcının ödeme ekranında Ön Bilgilendirme Formu’ndan ayrı olarak onay vermesi ve ödemenin tamamlanmasıyla kurulur. Onay zamanı ve sipariş bilgileri siparişle birlikte saklanır; alıcı bunlara Siparişlerim sayfasından ulaşabilir.",
+  },
+  {
+    title: "9. Uyuşmazlık",
+    body: "Uyuşmazlıklarda, Ticaret Bakanlığı’nın her yıl belirlediği parasal sınırlar içinde tüketici hakem heyetleri, sınırın üzerinde tüketici mahkemeleri yetkilidir.",
+  },
+];
+
+const EN_GOODS_DISTANCE = [
+  {
+    title: "1. Parties",
+    body: "The buyer is the holder of the Rebi account placing the order; delivery details are in the order summary. The seller is the seller shown in the order summary for each parcel with its trade name, address and contact details. For Rebi Official Store products the seller is A3 Biyoteknoloji A.Ş.; for other sellers’ products A3 Biyoteknoloji A.Ş. is the intermediary service provider and not a party to the sales contract.",
+  },
+  {
+    title: "2. Subject",
+    body: "The subject of the contract is the sale and delivery to the buyer’s address of the products whose characteristics, quantities and tax-inclusive prices are shown in the order summary. The contract is governed by Consumer Protection Law No. 6502 and the Distance Contracts Regulation.",
+  },
+  {
+    title: "3. Price and payment",
+    body: "The total price consists of the product prices and the shipping fee and is shown on the payment screen before you confirm. Payment is collected through the payment institution iyzico and passed on to the seller in line with the regulations.",
+  },
+  {
+    title: "4. Seller’s obligations",
+    body: "The seller ships the product as ordered, genuine, in its original unopened packaging, with an adequate expiry date, and packs heat-sensitive or fragile products appropriately. Delivery is made within 30 days of the order at the latest. If the product becomes impossible to supply, the seller tells the buyer within 3 days and refunds the amount paid within 14 days at the latest.",
+  },
+  {
+    title: "5. Buyer’s obligations",
+    body: "The buyer gives correct delivery details and checks the parcel on delivery. During the withdrawal period the buyer is liable for any loss in value caused by using the product beyond ordinary inspection.",
+  },
+  {
+    title: "6. Right of withdrawal",
+    body: "The buyer may withdraw without giving a reason within 14 days of receiving the product. Withdrawal does not apply to cosmetic and personal care products whose packaging, tape or seal has been opened after delivery and which cannot be returned for health and hygiene reasons. Withdrawal and refund steps are in the Pre-contract Information form (rebiovil.com/urun-on-bilgilendirme).",
+  },
+  {
+    title: "7. Defective products",
+    body: "If a product is defective the buyer may use the remedies in article 11 of Law No. 6502; the seller is responsible for the obligations arising from them.",
+  },
+  {
+    title: "8. Formation and record",
+    body: "The contract is formed when the buyer approves it on the payment screen separately from the Pre-contract Information and the payment is completed. The time of approval and the order details are kept with the order; the buyer can view them under My orders.",
+  },
+  {
+    title: "9. Disputes",
+    body: "Consumer arbitration committees have jurisdiction within the monetary limits set yearly by the Ministry of Trade, and consumer courts above those limits.",
+  },
 ];
 
 /** Künye: her dolu alan bir bölüm olarak gösterilir. */
@@ -525,6 +698,8 @@ export function legalSections(kind, lang) {
   if (kind === "riza") return en ? EN_RIZA : TR_RIZA;
   if (kind === "onbilgi") return en ? EN_PRE : TR_PRE;
   if (kind === "mesafeli") return en ? EN_DISTANCE : TR_DISTANCE;
+  if (kind === "urun-onbilgi") return en ? EN_GOODS_PRE : TR_GOODS_PRE;
+  if (kind === "urun-mesafeli") return en ? EN_GOODS_DISTANCE : TR_GOODS_DISTANCE;
   if (kind === "cerez") return en ? EN_COOKIE : TR_COOKIE;
   if (kind === "gizlilik") return en ? EN_PRIVACY : TR_PRIVACY;
   if (kind === "kosullar") return en ? EN_TERMS : TR_TERMS;

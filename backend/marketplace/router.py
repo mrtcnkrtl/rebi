@@ -197,6 +197,14 @@ def _buyer_sub_order(sub) -> dict:
 
 def _buyer_order(order: dict) -> dict:
     out = {k: v for k, v in order.items() if k not in _INTERNAL_ORDER_FIELDS}
+    snap = order.get("sales_contract_snapshot") or {}
+    if isinstance(snap, dict) and snap.get("pre_info"):
+        # Alıcı onayladığı ön bilgileri sonradan da görebilmeli; IP özeti gibi kayıt alanları gösterilmez.
+        out["sales_contract"] = {
+            "version": snap.get("version"),
+            "accepted_at": snap.get("accepted_at"),
+            "pre_info": snap.get("pre_info"),
+        }
     if isinstance(out.get("sub_orders"), list):
         out["sub_orders"] = [_buyer_sub_order(s) for s in out["sub_orders"]]
     return out

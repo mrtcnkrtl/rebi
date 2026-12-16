@@ -25,6 +25,8 @@ class LegalScreen extends StatelessWidget {
       'riza' => i18n.t('legal.rizaTitle'),
       'onbilgi' => i18n.t('legal.preInfoTitle'),
       'mesafeli' => i18n.t('legal.distanceTitle'),
+      'urun-onbilgi' => i18n.t('legal.goodsPreInfoTitle'),
+      'urun-mesafeli' => i18n.t('legal.goodsDistanceTitle'),
       _ => i18n.t('legal.kvkkTitle'),
     };
 

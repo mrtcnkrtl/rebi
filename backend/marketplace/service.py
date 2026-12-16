@@ -95,6 +95,15 @@ class MarketplaceError(Exception):
         self.code = code
 
 
+def _full_address(branch: dict[str, Any]) -> str:
+    """Şube adresi + ilçe/il; adres satırında zaten yazıyorsa tekrarlanmaz."""
+    text = str(branch.get("address_text") or "").strip()
+    tail = " / ".join(x for x in (str(branch.get("district") or "").strip(), str(branch.get("city") or "").strip()) if x)
+    if not tail or all(part.casefold() in text.casefold() for part in tail.split(" / ")):
+        return text
+    return f"{text} {tail}"
+
+
 class MarketplaceService:
     def __init__(
         self,
@@ -568,6 +577,7 @@ class MarketplaceService:
                     "group_key": s.group_key,
                     "merchant_id": s.merchant_id,
                     "merchant_name": s.merchant_name,
+                    "seller": self._seller_identity(merchants.get(s.merchant_id) or {}),
                     "is_first_party": s.is_first_party,
                     "branch_id": s.branch_id,
                     "branch_name": s.branch_name,
@@ -594,11 +604,69 @@ class MarketplaceService:
             "currency": result["currency"],
         }
 
+    def _seller_identity(self, merchant: dict[str, Any]) -> dict[str, Any]:
+        """Ön bilgilendirmede alıcıya gösterilen satıcı kimliği (Mesafeli Sözleşmeler Yönetmeliği m.5).
+
+        Vergi numarası ve IBAN gösterilmez: şahıs satıcıda vergi no kimlik numarasıdır.
+        """
+        address = ""
+        for b in self.repo.list_branches(merchant.get("id")) if merchant.get("id") else []:
+            if b.get("is_active", True) and b.get("address_text"):
+                address = _full_address(b)
+                break
+        return {
+            "legal_name": merchant.get("legal_name") or "",
+            "display_name": merchant.get("display_name") or "",
+            "address": address,
+            "mersis_no": merchant.get("mersis_no") or "",
+            "kep_address": merchant.get("kep_address") or "",
+            "email": merchant.get("contact_email") or "",
+            "phone": merchant.get("contact_phone") or "",
+            "is_first_party": bool(merchant.get("is_first_party")),
+        }
+
+    def _pre_info_snapshot(self, split: dict[str, Any], merchants: dict[str, dict], ship: Any) -> dict[str, Any]:
+        """Sipariş anındaki ön bilgiler: satıcılar, ürünler, tutarlar, teslimat adresi. Kalıcı kayıt olarak saklanır."""
+        return {
+            "packages": [
+                {
+                    "seller": self._seller_identity(merchants.get(s.merchant_id) or {}),
+                    "fulfillment_type": s.fulfillment_type,
+                    "items": [
+                        {
+                            "name": it.get("name_tr"),
+                            "size_label": it.get("size_label"),
+                            "quantity": it.get("quantity"),
+                            "unit_price_minor": it.get("unit_price_minor"),
+                            "line_gross_minor": it.get("line_gross_minor"),
+                            "vat_rate": it.get("vat_rate"),
+                        }
+                        for it in s.items
+                    ],
+                    "items_subtotal_minor": s.items_subtotal_minor,
+                    "delivery_fee_minor": s.delivery_fee_buyer_minor,
+                }
+                for s in split["sub_orders"]
+            ],
+            "items_subtotal_minor": split["items_subtotal_minor"],
+            "delivery_total_minor": split["delivery_total_minor"],
+            "grand_total_minor": split["grand_total_minor"],
+            "currency": split["currency"],
+            "ship_to": {
+                "recipient_name": ship.recipient_name,
+                "city": ship.city,
+                "district": ship.district,
+                "address_line": ship.address_line,
+            },
+            "max_delivery_days": 30,
+            "withdrawal_days": 14,
+        }
+
     def _merchant_address(self, merchant: dict[str, Any]) -> str:
         """Alt üye işyeri adresi: varsa ilk aktif şubenin açık adresi."""
         for b in self.repo.list_branches(merchant["id"]):
             if b.get("is_active", True) and b.get("address_text"):
-                return f"{b['address_text']} {b.get('district') or ''} / {b.get('city') or ''}".strip()
+                return _full_address(b)
         # Şube henüz yoksa vergi dairesi bilgisi gider; iyzico gerçek adres ister (TODO: başvuruya adres alanı).
         return f"{merchant['tax_office']} / Türkiye"
 
@@ -728,6 +796,7 @@ class MarketplaceService:
                     "distance_contract_accepted": True,
                     "accepted_at": now_iso,
                     "buyer_ip_hash": hashlib.sha256(buyer_ip.encode("utf-8")).hexdigest()[:16],
+                    "pre_info": self._pre_info_snapshot(split, merchants, req.shipping_address),
                 },
                 "created_at": now_iso,
             }

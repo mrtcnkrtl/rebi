@@ -229,6 +229,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> with WidgetsBindingObse
           const SizedBox(height: 16),
           _addressCard(i18n),
           const SizedBox(height: 16),
+          // Adres yazıldıkça teslimat satırı güncellenir.
+          ListenableBuilder(listenable: Listenable.merge([_name, _line, _district, _city]), builder: (context, _) => _preInfoNotes(i18n)),
+          const SizedBox(height: 16),
           _consents(i18n, theme),
           if (_payError != null) ...[
             const SizedBox(height: 12),
@@ -256,6 +259,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> with WidgetsBindingObse
       radius: 22,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(i18n.t('mobileShop.seller', {'name': '${sub['merchant_name'] ?? ''}'}), style: tx(12.5, w: 7, c: Tw.teal700)),
+        if (sellerIdentityLine(sub['seller'], i18n.t('shop.mersis')).isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(sellerIdentityLine(sub['seller'], i18n.t('shop.mersis')), style: tx(11.5, c: Tw.gray500, h: relaxed)),
+        ],
         const SizedBox(height: 8),
         for (final it in (sub['items'] as List? ?? const []))
           if (it is Map) _lineRow(i18n, Map<String, dynamic>.from(it), bySlug[it['offer_id']]),
@@ -363,6 +370,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> with WidgetsBindingObse
         ),
       );
 
+  /// Siparişe özel ön bilgiler (Mesafeli Sözleşmeler Yönetmeliği m.5): onay kutularından önce gösterilir.
+  Widget _preInfoNotes(I18n i18n) {
+    final a = _address;
+    final shipTo = [a.recipientName, a.addressLine, [a.district, a.city].where((x) => x.trim().isNotEmpty).join(' / ')]
+        .where((x) => x.trim().isNotEmpty)
+        .join(' · ');
+    final lines = [
+      i18n.t('shop.preInfoShipTo', {'address': shipTo.isEmpty ? i18n.t('shop.preInfoShipToEmpty') : shipTo}),
+      i18n.t('shop.preInfoDelivery'),
+      i18n.t('shop.preInfoPayment'),
+      i18n.t('shop.preInfoWithdrawal'),
+      i18n.t('shop.preInfoHygiene'),
+      i18n.t('shop.preInfoRecord'),
+    ];
+    return RCard(
+      padding: const EdgeInsets.all(16),
+      radius: 22,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(header: true, child: Text(i18n.t('shop.preInfoBoxTitle'), style: tx(14, w: 7, c: Tw.gray900))),
+        const SizedBox(height: 6),
+        for (final l in lines)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('•  ', style: tx(12.5, c: Tw.gray500)),
+              Expanded(child: Text(l, style: tx(12.5, c: Tw.gray600, h: relaxed))),
+            ]),
+          ),
+      ]),
+    );
+  }
+
   Widget _consents(I18n i18n, RebiTheme theme) {
     Widget item(bool value, ValueChanged<bool> onChanged, String linkKey, String suffixKey, String route) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,8 +419,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> with WidgetsBindingObse
           ],
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      item(_preInfo, (v) => _preInfo = v, 'shop.preInfoLink', 'shop.preInfoSuffix', '/on-bilgilendirme'),
-      item(_distance, (v) => _distance = v, 'shop.distanceLink', 'shop.distanceSuffix', '/mesafeli-satis'),
+      item(_preInfo, (v) => _preInfo = v, 'shop.preInfoLink', 'shop.preInfoSuffix', '/urun-on-bilgilendirme'),
+      item(_distance, (v) => _distance = v, 'shop.distanceLink', 'shop.distanceSuffix', '/urun-mesafeli-satis'),
       if (_showErrors && (!_preInfo || !_distance))
         Padding(padding: const EdgeInsets.only(left: 12), child: Text(i18n.t('shop.errContracts'), style: tx(12, w: 6, c: Tw.red700))),
     ]);

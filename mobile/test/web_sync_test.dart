@@ -39,6 +39,10 @@ void main() {
       ('EN_KVKK', 'kvkk', 'en'),
       ('TR_RIZA', 'riza', 'tr'),
       ('EN_RIZA', 'riza', 'en'),
+      ('TR_GOODS_PRE', 'urun-onbilgi', 'tr'),
+      ('EN_GOODS_PRE', 'urun-onbilgi', 'en'),
+      ('TR_GOODS_DISTANCE', 'urun-mesafeli', 'tr'),
+      ('EN_GOODS_DISTANCE', 'urun-mesafeli', 'en'),
     ]) {
       final web = block(name);
       final mobile = legalSections(kind, lang).map((s) => (s.title, s.body)).toList();

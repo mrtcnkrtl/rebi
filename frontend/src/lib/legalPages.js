@@ -7,6 +7,8 @@ export const LEGAL_PAGES = [
   { path: "/kullanim-kosullari", kind: "kosullar", titleKey: "legal.termsTitle" },
   { path: "/on-bilgilendirme", kind: "onbilgi", titleKey: "legal.preInfoTitle" },
   { path: "/mesafeli-satis", kind: "mesafeli", titleKey: "legal.distanceTitle" },
+  { path: "/urun-on-bilgilendirme", kind: "urun-onbilgi", titleKey: "legal.goodsPreInfoTitle" },
+  { path: "/urun-mesafeli-satis", kind: "urun-mesafeli", titleKey: "legal.goodsDistanceTitle" },
   { path: "/iade", kind: "iade", titleKey: "legal.refundTitle" },
   { path: "/sirket", kind: "sirket", titleKey: "legal.companyTitle" },
 ];

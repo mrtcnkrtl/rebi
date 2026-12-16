@@ -279,6 +279,8 @@
     "rizaTitle": "Açık Rıza Metni",
     "preInfoTitle": "Ön Bilgilendirme Formu",
     "distanceTitle": "Mesafeli Satış Sözleşmesi",
+    "goodsPreInfoTitle": "Ürün Ön Bilgilendirme Formu",
+    "goodsDistanceTitle": "Ürün Mesafeli Satış Sözleşmesi",
     "updated": "Son güncelleme: {{date}}",
     "backToAuth": "Girişe dön",
     "back": "Geri",
@@ -833,7 +835,17 @@
     "errOrders": "Siparişler şu an yüklenemedi.",
     "noOrders": "Henüz siparişin yok.",
     "helpNote": "Siparişinle ilgili bir sorun mu var?",
-    "support": "Destek"
+    "support": "Destek",
+    "mersis": "MERSİS",
+    "preInfoBoxTitle": "Sipariş ön bilgileri",
+    "preInfoShipTo": "Teslimat adresi: {{address}}",
+    "preInfoShipToEmpty": "yukarıdaki formda yazacağın adres",
+    "preInfoDelivery": "Satıcı paketi onaylayıp kargoya verir; teslim sipariş tarihinden itibaren en geç 30 gün içinde yapılır.",
+    "preInfoPayment": "Fiyatlara KDV dahildir; toplam tutar ve kargo ücreti yandaki özettedir. Ödeme iyzico’nun güvenli sayfasında tek seferde alınır.",
+    "preInfoWithdrawal": "Teslimden itibaren 14 gün içinde gerekçesiz cayabilirsin; iade kargosu anlaşmalı kargoyla ücretsizdir.",
+    "preInfoHygiene": "Teslimden sonra ambalajı, bandı ya da mührü açılan kozmetik ürünler hijyen nedeniyle iade alınmaz; hasarlı veya yanlış ürün için bu sınır yoktur.",
+    "preInfoRecord": "Onayladığında bu bilgiler siparişinle birlikte saklanır ve Siparişlerim’de görünür.",
+    "preInfoAccepted": "Ön bilgiler ve sözleşme {{date}} tarihinde onaylandı."
   },
   "panel": {
     "title": "Satıcı paneli",

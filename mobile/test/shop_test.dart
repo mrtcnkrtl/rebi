@@ -124,6 +124,10 @@ void main() {
       expect(h.router.state.uri.path, '/dashboard/shop/checkout');
       expect(find.text('₺549,00'), findsWidgets);
       expect(find.text('₺59,90'), findsWidgets, reason: '₺750 altı kargo ücreti');
+      // Siparişe özel ön bilgiler onaydan önce görünür: satıcı kimliği, teslim süresi, cayma ve hijyen istisnası.
+      expect(find.text('A3 Biyoteknoloji A.Ş. · Gebze / Kocaeli · sosyal@rebiovil.com'), findsOneWidget);
+      expect(find.text(tr('shop.preInfoBoxTitle')), findsOneWidget);
+      expect(find.text(tr('shop.preInfoHygiene')), findsOneWidget);
 
       // Boş form: alan hataları ve sözleşme uyarısı; sunucuya gitmez.
       await tapPay(tester);
@@ -210,6 +214,18 @@ void main() {
       expect(find.text(tr('shop.result_failed')), findsOneWidget);
       expect(find.text(tr('shop.retryPayment')), findsOneWidget);
       expect(ShopCart.instance.count, 1);
+    });
+
+    testWidgets('onay bağlantısı fiziksel ürün ön bilgilendirmesini açar (Plus metnini değil)', (tester) async {
+      final backend = shopBackend();
+      ShopCart.instance.add('serum');
+      final h = await pumpApp(tester, location: '/dashboard/shop/checkout', backend: backend);
+      final link = find.text(tr('shop.preInfoLink'));
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await settle(tester);
+      expect(h.router.state.uri.path, '/urun-on-bilgilendirme');
+      expect(find.text(tr('legal.goodsPreInfoTitle')), findsWidgets);
     });
 
     testWidgets('Siparişlerim siparişleri aşamasıyla listeler', (tester) async {

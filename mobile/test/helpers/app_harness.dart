@@ -351,7 +351,7 @@ class FakeBackend {
     final fee = subtotal >= 75000 ? 0 : 5990;
     return {
       'sub_orders': [
-        {'merchant_id': 'm1', 'branch_id': 'b1', 'merchant_name': 'Rebi Resmi Mağazası', 'items': lines, 'delivery_fee_buyer_minor': fee},
+        {'merchant_id': 'm1', 'branch_id': 'b1', 'merchant_name': 'Rebi Resmi Mağazası', 'seller': {'legal_name': 'A3 Biyoteknoloji A.Ş.', 'address': 'Gebze / Kocaeli', 'email': 'sosyal@rebiovil.com'}, 'items': lines, 'delivery_fee_buyer_minor': fee},
       ],
       'unavailable': [],
       'items_subtotal_minor': subtotal,

@@ -279,6 +279,8 @@
     "rizaTitle": "Explicit Consent Notice",
     "preInfoTitle": "Pre-contract Information",
     "distanceTitle": "Distance Sales Contract",
+    "goodsPreInfoTitle": "Product Pre-contract Information",
+    "goodsDistanceTitle": "Product Distance Sales Contract",
     "updated": "Last updated: {{date}}",
     "backToAuth": "Back to sign in",
     "back": "Back",
@@ -829,7 +831,17 @@
     "errOrders": "Orders couldn't be loaded right now.",
     "noOrders": "You have no orders yet.",
     "helpNote": "A problem with your order?",
-    "support": "Support"
+    "support": "Support",
+    "mersis": "MERSIS",
+    "preInfoBoxTitle": "Order pre-contract information",
+    "preInfoShipTo": "Delivery address: {{address}}",
+    "preInfoShipToEmpty": "the address you enter in the form above",
+    "preInfoDelivery": "The seller confirms the parcel and hands it to the carrier; delivery is made within 30 days of the order at the latest.",
+    "preInfoPayment": "Prices include VAT; the total and the shipping fee are in the summary. Payment is taken once on iyzico’s secure page.",
+    "preInfoWithdrawal": "You can withdraw without a reason within 14 days of delivery; return shipping with the contracted carrier is free.",
+    "preInfoHygiene": "Cosmetic products whose packaging, tape or seal is opened after delivery cannot be returned for hygiene reasons; this does not apply to damaged or wrong products.",
+    "preInfoRecord": "When you confirm, this information is kept with your order and shown under My orders.",
+    "preInfoAccepted": "Pre-contract information and contract approved on {{date}}."
   },
   "panel": {
     "title": "Seller panel",

@@ -16,6 +16,7 @@ import {
   quoteCart,
   saveAddress,
   startCheckout,
+  sellerIdentityLine,
 } from "../lib/shopApi";
 
 const EMPTY_ADDRESS = {
@@ -58,6 +59,26 @@ function Field({ id, label, value, onChange, error, t, autoComplete, as = "input
   );
 }
 
+/** Siparişe özel ön bilgilerin satıcı ve tutar dışındaki kısmı; onay kutularından önce, ödeme ekranında görünür. */
+function PreInfoNotes({ address, t }) {
+  const shipTo = [address.recipient_name, address.address_line, [address.district, address.city].filter(Boolean).join(" / ")]
+    .filter((x) => String(x || "").trim())
+    .join(" · ");
+  return (
+    <div className="mt-4 rounded-2xl border border-rule bg-white p-4 text-sm" aria-labelledby="preinfo-h">
+      <h3 id="preinfo-h" className="font-semibold text-ink">{t("shop.preInfoBoxTitle")}</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
+        <li>{t("shop.preInfoShipTo", { address: shipTo || t("shop.preInfoShipToEmpty") })}</li>
+        <li>{t("shop.preInfoDelivery")}</li>
+        <li>{t("shop.preInfoPayment")}</li>
+        <li>{t("shop.preInfoWithdrawal")}</li>
+        <li>{t("shop.preInfoHygiene")}</li>
+        <li>{t("shop.preInfoRecord")}</li>
+      </ul>
+    </div>
+  );
+}
+
 function SellerBox({ sub, lang, t }) {
   return (
     <section className="rounded-2xl border border-rule bg-white p-4">
@@ -65,6 +86,7 @@ function SellerBox({ sub, lang, t }) {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700">{t("shop.soldBy")}</p>
           <p className="font-semibold text-ink">{sub.merchant_name}</p>
+          {sub.seller ? <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{sellerIdentityLine(sub.seller, t)}</p> : null}
         </div>
         <span className="inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-xs font-semibold text-ink-soft">
           <Truck className="h-3.5 w-3.5" />
@@ -255,6 +277,7 @@ export default function Checkout() {
               <SellerBox key={`${sub.merchant_id}-${sub.branch_id}`} sub={sub} lang={lang} t={t} />
             ))}
           </div>
+          <PreInfoNotes address={address} t={t} />
           {missing.length || unavailable ? (
             <p className="mt-3 rounded-xl bg-honey/20 px-3 py-2 text-sm text-ink" role="alert">
               {t("shop.someUnavailable")}
@@ -287,7 +310,7 @@ export default function Checkout() {
           <label className="flex gap-3">
             <input type="checkbox" checked={preInfo} onChange={(e) => setPreInfo(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-teal-700" />
             <span>
-              <Link to="/on-bilgilendirme" target="_blank" rel="noopener" className="font-semibold text-teal-800 underline underline-offset-2">
+              <Link to="/urun-on-bilgilendirme" target="_blank" rel="noopener" className="font-semibold text-teal-800 underline underline-offset-2">
                 {t("shop.preInfoLink")}
               </Link>{" "}
               {t("shop.preInfoSuffix")}
@@ -296,7 +319,7 @@ export default function Checkout() {
           <label className="flex gap-3">
             <input type="checkbox" checked={distance} onChange={(e) => setDistance(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-teal-700" />
             <span>
-              <Link to="/mesafeli-satis" target="_blank" rel="noopener" className="font-semibold text-teal-800 underline underline-offset-2">
+              <Link to="/urun-mesafeli-satis" target="_blank" rel="noopener" className="font-semibold text-teal-800 underline underline-offset-2">
                 {t("shop.distanceLink")}
               </Link>{" "}
               {t("shop.distanceSuffix")}

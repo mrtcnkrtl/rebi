@@ -139,6 +139,16 @@ GoRouter buildRouter(AuthController auth, {bool splash = false}) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const LegalScreen(kind: 'mesafeli'),
       ),
+      GoRoute(
+        path: '/urun-on-bilgilendirme',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const LegalScreen(kind: 'urun-onbilgi'),
+      ),
+      GoRoute(
+        path: '/urun-mesafeli-satis',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const LegalScreen(kind: 'urun-mesafeli'),
+      ),
       // İlk rutin oluşturulunca bir kez açılan karşılama (alt gezinme çubuğu olmadan, tam ekran).
       GoRoute(
         path: '/dashboard/welcome',

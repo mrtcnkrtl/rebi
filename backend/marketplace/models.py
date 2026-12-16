@@ -196,7 +196,8 @@ class MarketplaceCheckoutRequest(BaseModel):
     billing_address: Optional[BuyerAddressInput] = None
     return_url: str = Field(min_length=8, max_length=2000)
     idempotency_key: str = Field(min_length=8, max_length=128)
-    sales_contract_version: str = Field(default="marketplace-v1")
+    # Fiziksel ürün ön bilgilendirme + mesafeli satış metinlerinin sürümü (web/mobil /urun-* sayfaları).
+    sales_contract_version: str = Field(default="goods-v1", pattern=r"^[a-z0-9.\-]{2,32}$")
     pre_info_accepted: bool = False
     distance_contract_accepted: bool = False
     ambient_temp_c: Optional[float] = None
